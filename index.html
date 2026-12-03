@@ -964,6 +964,20 @@ function evalConds(nc, p){
   return {match: any && ok, parsed:true, unknown};
 }
 
+/* 分組標題：不含條件、冒號、劑量的單行，且下一行就是條件（例：GNB／GPC synergy 底下接各段 CrCl） */
+function isGroupHead(t, next){
+  const hc = x => numConds(x).length > 0 || dialTags(x).length > 0;
+  t = String(t || "").trim();
+  return !!t && !t.includes("\n") && !hc(t) && !/[:：]/.test(t) && !RE_DOSE.test(t) && !!next && hc(String(next));
+}
+/* 每一段所屬的分組標題（沒有則為空字串）；標題段本身標記 head:true */
+function segGroups(segs){
+  let g = "";
+  return segs.map((sg, i) => {
+    if (isGroupHead(sg, segs[i + 1])){ g = sg.trim(); return {label:"", head:true}; }
+    return {label:g, head:false};
+  });
+}
 function splitSegs(text){
   const lines = String(text || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
   const hasCond = t => numConds(t).length > 0 || dialTags(t).length > 0;
@@ -976,7 +990,9 @@ function splitSegs(text){
   const flush = () => { if (cur.length){ merged.push(cur.join("\n")); cur.length = 0; } };
   // 只有冒號結尾、本身不含劑量的「標題行」會另起一段
   const isHeader = t => /[:：]\s*$/.test(t) && !RE_DOSE.test(t);
-  lines.forEach(ln => {
+  lines.forEach((ln, i) => {
+    // 分組標題（如 GNB、GPC synergy）：自成一段，後面帶條件的各段都歸在它底下
+    if (isGroupHead(ln, lines[i + 1])){ flush(); merged.push(ln); return; }
     const last = cur.length ? cur[cur.length - 1] : "";
     if (cur.length){
       if (isHeader(ln)) flush();                    // 新標題 → 新的一段
@@ -1113,16 +1129,24 @@ function baseDoseCols(r){
   const mc = [...out].reverse().find(x => !RE_FREQ.test(x.head) && !RE_LOAD.test(x.head));
   const fx = out.find(x => RE_FREQ.test(x.head));
   if (mc){
-    const al = alignFreq(r[mc.col], fx && !freqOwnCond(fx.val) ? r[fx.col] : "").map(x => ({...x, m:matchSeg(x.seg)}));
+    const al0 = alignFreq(r[mc.col], fx && !freqOwnCond(fx.val) ? r[fx.col] : "");
+    const grp = segGroups(al0.map(x => x.seg));
+    const al = al0.map((x, i) => ({...x, m:matchSeg(x.seg), g:grp[i]}));
     const sel = al.filter(x => x.m.match);
     if (sel.length){
-      const use = al.filter(x => x.m.match || !x.m.parsed);
-      mc.val = use.map(x => doseOf(x.seg)).join("\n");
+      // 比中的段落＋無條件段落；分組標題不單獨列出，而是冠在其下每段劑量前（GNB：…）
+      const use = al.filter(x => !x.g.head && (x.m.match || !x.m.parsed));
+      mc.val = use.map(x => (x.g.label ? x.g.label + "：" : "") + doseOf(x.seg)).join("\n");
       out.filter(x => x !== mc && !freqOwnCond(x.val)).forEach(x => {
         const ax = alignFreq(r[mc.col], r[x.col]);
         x.val = al.map((y, i) => use.includes(y) ? ax[i].freq : "").filter(Boolean).join("\n");
       });
       for (let i = out.length - 1; i >= 0; i--) if (!out[i].val) out.splice(i, 1);
+      // 頻率直接寫在劑量行尾、頻率欄又沒有對應內容 → 從行尾拆出
+      if (!out.some(x => RE_FREQ.test(x.head) && x.val.trim())){
+        const sp = splitFreq(mc.val);
+        if (sp.f.trim()){ mc.val = sp.d; out.splice(out.indexOf(mc) + 1, 0, {col:mc.col, head:"頻率", val:sp.f, src:mc.src}); }
+      }
       out.condSel = sel.map(x => ({seg:x.seg, src:mc.src, head:mc.head}));
     } else if (al.some(x => x.m.parsed) && activeTraits().some(t => t.key === "renal")){
       // 有寫 CrCl 條件、病人也有腎功能，但沒有任何一段涵蓋 → 標示未比中；整段原文逐行對齊列出（空白行保留位置）
