@@ -582,8 +582,8 @@ function parse(raw){
   GROUPS = GROUPS.filter(x => x.cols.length);
   COLG = []; GROUPS.forEach(g2 => g2.cols.forEach(c => COLG[c] = g2));
   Object.keys(_famCache).forEach(k => delete _famCache[k]);
-  computeAvail();
   ROWS = raw.slice(2).filter(r => !r._off && ((r[0] || "").trim() || (r[1] || "").trim()));
+  computeAvail();
   buildRoutes();
   if (MODE > GROUPS.length) MODE = 0;
 }
@@ -795,6 +795,9 @@ function computeAvail(){
     const f = famOf(t);
     let has = false;
     for (let c = 0; c < HEAD.length; c++) if (colFam(c) === f){ has = true; break; }
+    // 腎功能已整合進一般劑量欄（CrCl／eGFR 條件直接寫在劑量欄）→ 沒有獨立欄位也要啟用
+    if (!has && t.key === "renal")
+      has = ROWS.some(r => { for (let c = 3; c < BASIC_COLS; c++) if (/crcl|egfr|ccr/i.test(r[c] || "")) return true; return false; });
     TRAIT_AVAIL[t.key] = has;
   });
   document.querySelectorAll("[data-trait]").forEach(el => {
@@ -874,6 +877,8 @@ const yrs = (n, u) => {
 };
 function normNum(s){
   return (s || "").replace(/[–—−]/g, "-").replace(/≦/g, "≤").replace(/≧/g, "≥")
+    .replace(/＞/g, ">").replace(/＜/g, "<").replace(/＝/g, "=")          // 全形符號
+    .replace(/\bCrC(?=\s*[<>≤≥=])/gi, "CrCl")                          // 常見漏字 CrC<15
     .replace(/>=/g, "≥").replace(/<=/g, "≤")
     .replace(/大於等於|不小於|至少/g, "≥").replace(/小於等於|不大於|不超過/g, "≤")
     .replace(/大於|超過|高於/g, ">").replace(/小於|低於/g, "<")
