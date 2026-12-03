@@ -1075,6 +1075,8 @@ const freqOwnCond = v => splitSegs(v).some(x => matchSeg(x).parsed);
 function alignFreq(renalRaw, freqRaw){
   const R = String(renalRaw || "").split(/\r?\n/), F = String(freqRaw || "").split(/\r?\n/);
   const segs = splitSegs(renalRaw), start = [];
+  const fNon = F.map(x => x.trim()).filter(Boolean);
+  const oneF = fNon.length === 1 && segs.length > 1 ? fNon[0] : null;
   let pos = 0;
   segs.forEach(sg => {
     const first = sg.split("\n")[0].trim();
@@ -1089,7 +1091,9 @@ function alignFreq(renalRaw, freqRaw){
     const idx = []; for (let i = start[k]; i < e; i++) if (R[i].trim()) idx.push(i);
     const disp = idx.map(i => (F[i] || "").trim()); while (disp.length && !disp[disp.length - 1]) disp.pop();
     // freq：計算用（去空行）；disp：畫面用，與腎功能條文逐行對齊
-    return {seg:sg, freq:F.slice(start[k], e).map(x => x.trim()).filter(Boolean).join("\n"), disp:disp.join("\n")};
+    // 頻率欄只有一行（共通頻率，如「Q6H-Q12H」）→ 套用到每一段；多行才逐行對齊
+    const freq = oneF != null ? oneF : F.slice(start[k], e).map(x => x.trim()).filter(Boolean).join("\n");
+    return {seg:sg, freq, disp:disp.join("\n")};
   });
 }
 const pairedFreq = (r, c) => PAIR[c] != null && cell(r[PAIR[c]]) && !freqOwnCond(cell(r[c]));
