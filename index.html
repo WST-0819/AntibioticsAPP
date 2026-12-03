@@ -885,7 +885,9 @@ function normNum(s){
     // 月／週／日齡一律換算成「歲」並保留單位標記，否則 "<3 months" 會變成沒有單位的 "<0.25"
     // 區間要兩個數字一起換算，否則 "≥3 to <6 months" 只換後面那個會壞掉
     .replace(RE_AGE_RANGE, (m, a1, op, b1, u) => yrs(a1, u) + " to " + op + yrs(b1, u) + " yr")
-    .replace(RE_AGE_ONE,   (m, n, u) => yrs(n, u) + " yr");
+    .replace(RE_AGE_ONE,   (m, n, u) => yrs(n, u) + " yr")
+    // 月與歲混用的區間（6 months-4 years → 0.5 yr-4 years）合併成同一單位的區間
+    .replace(/(\d+(?:\.\d+)?)\s*yr\s*(-|to)\s*([<≤]?)\s*(\d+(?:\.\d+)?)\s*(?:years?|yrs?|y\/o|歲)/gi, (m, a, _, op, b) => a + " to " + op + b + " yr");
 }
 
 function numConds(seg){
