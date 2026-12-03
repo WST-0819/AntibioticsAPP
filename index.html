@@ -1094,10 +1094,26 @@ function alignFreq(renalRaw, freqRaw){
 }
 const pairedFreq = (r, c) => PAIR[c] != null && cell(r[PAIR[c]]) && !freqOwnCond(cell(r[c]));
 
+/* 族群欄內的主劑量欄（建議劑量／維持劑量），供同組速效劑量、頻率逐行對齊 */
+function groupMainCol(c){
+  const g = COLG[c]; if (!g) return null;
+  const m = g.cols.find(k => /劑量|dose/i.test(HEAD[k] || "") && !RE_LOAD.test(HEAD[k]) && !RE_FREQ.test(HEAD[k]) && !isSrcCol(k));
+  return m != null && m !== c ? m : null;
+}
 function findingsFor(r, t){
   const out = [];
   traitCols(t).forEach(c => {
     const val = cell(r[c]); if (!val) return;
+    // 同組的速效劑量／頻率：主劑量欄有條件、本欄沒有自己的條件 → 依換行取比中那段的同一行
+    const gm = (RE_FREQ.test(HEAD[c]) || RE_LOAD.test(HEAD[c])) ? groupMainCol(c) : null;
+    if (gm != null && cell(r[gm]) && !freqOwnCond(val) && splitSegs(cell(r[gm])).some(x => matchSeg(x).parsed)){
+      const segs0 = alignFreq(r[gm], r[c]), grp = segGroups(segs0.map(x => x.seg));
+      const al = segs0.map((x, i) => ({s:x.freq, m:matchSeg(x.seg), h:grp[i].head}));
+      const hits = al.filter(x => x.s && !x.h && (x.m.match || !x.m.parsed)).map(x => x.s);
+      if (hits.length) out.push({col:c, head:HEAD[c], group:(COLG[c] && COLG[c].title) || "", val, segs:al.filter(x => x.s),
+                                 hits, anyParsed:true, whole:false, src:srcFor(c, r)});
+      return;
+    }
     if (pairedFreq(r, c)){
       const al = alignFreq(r[PAIR[c]], r[c]).map(x => ({s:x.freq, m:matchSeg(x.seg)}));
       const hits = al.filter(x => x.s && (x.m.match || !x.m.parsed)).map(x => x.s);
@@ -1111,7 +1127,10 @@ function findingsFor(r, t){
     // （例如 Zinforo 的 "Bloodstream infection: 15 mg/kg/dose"、Amsulber 的 "Standard dose: ..."），
     // 不能因為同一格別處有條件就把它們丟掉
     segs.forEach(x => { x.uncond = !x.m.parsed; });
-    let hits = segs.filter(x => x.m.match || x.uncond).map(x => x.s);
+    // 分組標題（GNB、GPC synergy…）不單獨成為劑量，冠在其下比中段落前
+    const grp = segGroups(segs.map(x => x.s));
+    let hits = segs.map((x, i) => ({x, g:grp[i]})).filter(({x, g}) => !g.head && (x.m.match || x.uncond))
+      .map(({x, g}) => g.label && x.m.match ? g.label + "：" + doseOf(x.s) : x.s);
     let whole = false;
     // 非條件式族群欄（例：標題就叫「肥胖劑量」）且內文沒有可判讀條件 → 整欄視為適用
     if (!hits.length && !anyParsed && t.kind === "plain"){ hits = [val]; whole = true; }
@@ -1951,6 +1970,17 @@ function drugCell(r, terms){
           <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</td>`;
 }
 function table(rows, g, terms){
+  // 兒科：比照成人基本資料的劑量／頻率對照版面
+  if (/幼兒|兒科|小兒|pediatric|peds/i.test(g.title)){
+    const fq = g.cols.find(c => RE_FREQ.test(HEAD[c]));
+    const main = g.cols.find(c => /劑量|dose/i.test(HEAD[c] || "") && !RE_LOAD.test(HEAD[c]) && c !== fq);
+    if (main != null && fq != null){
+      const gen = g.cols.filter(c => c === main || c === fq || RE_LOAD.test(HEAD[c]));
+      const L = {rc:-1, fc:-1, gen, fq, main, rest:g.cols.filter(c => !gen.includes(c))};
+      const on = ptReady(), hiOn = on && colTraits(main).some(t => activeTraits().includes(t));
+      return subTable(rows, terms, L, hiOn);
+    }
+  }
   const th = g.cols.map(c => `<th>${esc(HEAD[c])}</th>`).join("");
   const on = ptReady();
   const body = rows.map(r => `<tr>${drugCell(r, terms)}` +
@@ -2028,7 +2058,10 @@ function basicSubrows(r, L){
 function cards(rows, terms){
   const L = basicLayout();
   if (L.main == null) return "";
-  const on = ptReady(), renalOn = on && activeTraits().some(t => t.key === "renal");
+  const on = ptReady();
+  return subTable(rows, terms, L, on && activeTraits().some(t => t.key === "renal"));
+}
+function subTable(rows, terms, L, renalOn){
   const th = [...L.gen, ...L.rest].map(c => `<th>${esc(HEAD[c])}</th>`).join("");
   const body = rows.map(r => {
     // 段內每一行再拆成一列，換行時各欄仍逐行對齊；段與段之間才畫虛線
@@ -2050,7 +2083,7 @@ function cards(rows, terms){
       h += L.gen.map(c => {
         const v = x.vals[c] || "", bt = i === 0 ? extraBtns(r, HEAD[c] || "") : "";
         const tick = cls === "hit" && c === L.main && x.first ? '<span class="tick">✓</span>' : "";
-        return `<td class="bd${cls ? " " + cls : ""}${c !== L.main ? " nw" : ""}${x.last ? "" : " in"}">${v ? `<div class="v">${tick}${esc(v)}</div>` : (i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
+        return `<td class="bd${cls ? " " + cls : ""}${c !== L.main ? " nw" : ""}${x.last ? "" : " in"}">${v ? `<div class="v">${tick}${esc(v)}</div>` : (i === 0 && !bt && !subs.some(y => y.vals[c]) ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
       if (i === 0) h += L.rest.map(c => {
         const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
