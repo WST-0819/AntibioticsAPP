@@ -1331,7 +1331,12 @@ function baseDoseCols(r){
         const sp = splitFreq(mc.val);
         if (sp.f.trim()){ mc.val = sp.d; out.splice(out.indexOf(mc) + 1, 0, {col:mc.col, head:"頻率", val:sp.f, src:mc.src}); }
       }
-      out.condSel = sel.map(x => ({seg:x.seg, src:mc.src, head:mc.head}));
+      // 判讀依據：比中的段落逐行寫成「條件｜〔速效｜〕劑量｜頻率」
+      const ord = ali.map((x, j) => ({x, j})), ld = ord.filter(o => RE_LOAD.test(o.x.head)), ot = ord.filter(o => !RE_LOAD.test(o.x.head));
+      const cmn = out.filter(x => x !== mc && !ali.includes(x) && RE_FREQ.test(x.head) && x.val && !x.val.includes("\n")).map(x => x.val.trim());
+      out.condSel = itemsOf(r[mc.col], ali.map(x => ({raw:r[x.col]})), x => x.m.match).items.map(it => ({
+        seg:[it.ind, it.cond, ...ld.map(o => it.oth[o.j]), it.dose, ...ot.map(o => it.oth[o.j]), ...cmn].map(z => String(z || "").replace(/\u200b/g, "").trim()).filter(Boolean).join("｜"),
+        src:mc.src, head:mc.head}));
     } else if (al.some(x => x.m.parsed)){
       // 有寫條件但沒有任何一段比中（病人沒有腎功能數值、或不在任何區間）→ 整段原文逐行對齊列出（空白行保留位置）；
       // 病人有腎功能數值卻不在任何區間才標示未比中
@@ -1381,7 +1386,19 @@ function doseRows(parts){
 }
 // 表格列壓成一行純文字（供分類判斷與警告句使用）
 const rowsText = rows => rows.filter(x => x.k !== "備註").map(x => x.v).join("　");
-const rowsLine = rows => rows.map(x => (x.k === "建議劑量" ? "" : x.k + " ") + unsep(x.v)).join("\n");
+const rowsLine = rows => {
+  // 各欄行數一致（劑量 3 行、頻率 3 行）→ 逐行合併成「劑量｜頻率」；共通的單行值（備註等）另起一行
+  const ls = rows.map(x => String(x.v || "").split("\n").map(l => l.trim()).filter(Boolean));
+  const multi = ls.filter(l => l.length > 1).map(l => l.length);
+  if (multi.length > 1 && multi.every(n => n === multi[0])){
+    const n = multi[0], rest = [];
+    const lines = [...Array(n).keys()].map(j => rows.map((x, i) => ls[i].length === n ? unsep(ls[i][j]).replace(/\u200b/g, "") : "")
+      .filter(Boolean).join("｜"));
+    rows.forEach((x, i) => { if (ls[i].length !== n && ls[i].length) rest.push(x.k + " " + unsep(ls[i].join("\n"))); });
+    return [...lines, ...rest].filter(Boolean).join("\n");
+  }
+  return rows.map(x => (x.k === "建議劑量" ? "" : x.k + " ") + unsep(x.v)).join("\n");
+};
 
 /* 解析單一特性，回傳該族群對這位病人的結論。
    同一族群可能把資訊拆在多欄（速效劑量／維持劑量／頻率），一律合併成一段完整指示；
@@ -1390,7 +1407,8 @@ const rowsLine = rows => rows.map(x => (x.k === "建議劑量" ? "" : x.k + " ")
 function resolveTrait(r, t){
   const fs = findingsFor(r, t);
   if (!fs.length) return {kind:null, fs, hasCol:false};
-  const parts = [], segs = [], missedCols = [];
+  const parts = [], missedCols = [];
+  let segs = [];
   fs.forEach(f => {
     let val;
     if (f.anyParsed){
@@ -1407,6 +1425,17 @@ function resolveTrait(r, t){
     }
     if (val) parts.push({head:f.head, val, src:f.src, cond:f.anyParsed, lines:f.noteLines || null});
   });
+  // 判讀依據的條文：劑量與同一段的速效劑量、頻率合成一行（〔速效｜〕劑量｜頻率），不要分開列
+  const mf = fs.find(f => f.final && f.hits.length && /劑量|dose/i.test(f.head) && !RE_LOAD.test(f.head) && !RE_FREQ.test(f.head));
+  if (mf){
+    const al = fs.filter(f => f !== mf && f.final && f.hits.length === mf.hits.length && !f.noteLines);
+    const v = (f, j) => (f.hits[j] && f.hits[j] !== ZW) ? unsep(f.hits[j]) : "";
+    const merged = mf.hits.map((h, j) => ({seg:[...al.filter(f => RE_LOAD.test(f.head)).map(f => v(f, j)), unsep(h),
+      ...al.filter(f => !RE_LOAD.test(f.head)).map(f => v(f, j))].filter(Boolean).join("｜"), src:mf.src, head:mf.head}))
+      .filter(x => x.seg);
+    const used = new Set([mf, ...al].map(f => f.head));
+    segs = [...merged, ...segs.filter(x => !used.has(x.head))];
+  }
   if (!parts.length) return {kind:null, fs, hasCol:true, missed:missedCols.length > 0};
   // 主劑量欄（建議／維持劑量）有條件卻沒有任何一段比中 → 不能只秀速效劑量或頻率，視為未比中、提示看原文
   if (missedCols.some(f => /劑量|dose/i.test(f.head) && !RE_LOAD.test(f.head) && !RE_FREQ.test(f.head)))
