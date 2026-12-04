@@ -1907,7 +1907,7 @@ function eiHint(r, s, p){
   const b = es.base ? rowsOK(es.base.rows) : [];
   return b.length ? {off:false, rows:b, adj:""} : NA;
 }
-function doseLines(rows, dw, ei){
+function doseLines(rows, dw, ei, keepBand){
   rows = (rows || []).filter(x => !x.none && x.v && x.v !== "—");
   if (!rows.length) return `<div class="cdose">—</div>`;
   // 表格：欄＝項目（劑量／目前體重換算／頻率…）。各欄行數一致（如 一般感染／嚴重感染 對 Q12H／Q8H）才逐行分列加格線；
@@ -1926,7 +1926,8 @@ function doseLines(rows, dw, ei){
   const sc = cols.find(c => c.ls.some(l => l.includes(SEP)));
   if (sc){
     // 每格可能含多行（行數對不上而合併成一格時），逐行拆再合回
-    const parts = sc.ls.map(cellv => { const ps = String(cellv).split("\n").map(l => l.includes(SEP) ? l.split(SEP) : ["", "", l]);
+    const parts = sc.ls.map(cellv => { const ps = String(cellv).split("\n").map(l => l.includes(SEP) ? l.split(SEP) : ["", "", l])
+        .map(p => keepBand || !p[0] ? p : ["", p[1], p[0] + "：" + p[2]]);
       return [0, 1, 2].map(i => ps.map(p => p[i]).filter((v, q, a) => i === 2 || v).join("\n")); });
     sc.ls = parts.map(p => p[2]);
     // 適應症＝同款色帶（換適應症時插一列）；條件＝劑量上方小字（同條件連續多行只寫一次）
@@ -1936,7 +1937,7 @@ function doseLines(rows, dw, ei){
     // 其他欄（頻率等）若也帶了條件：與劑量那行相同就只留值，不同才把條件寫在值前面
     cols.forEach(c => { if (c === sc) return;
       c.ls = c.ls.map((cellv, j) => String(cellv).split("\n").map(l => { if (!l.includes(SEP)) return l;
-        const q = l.split(SEP), same = (q[1] || "") === (parts[j] ? parts[j][1] : "") && (q[0] || "") === (parts[j] ? parts[j][0] : "");
+        const q = l.split(SEP); if (!keepBand) q[0] = ""; const same = (q[1] || "") === (parts[j] ? parts[j][1] : "") && (q[0] || "") === (parts[j] ? parts[j][0] : "");
         return same || !(q[0] || q[1]) ? q[2] : [q[0], q[1]].filter(Boolean).join("・") + "：" + q[2]; }).join("\n")); });
   }
   // 保險：任何殘留的分隔字元都轉成可讀文字
@@ -2085,7 +2086,7 @@ function conclusion(r, s){
   const main = kidNoPeds
     ? `<div class="cdose">表中無兒科劑量資料，不提供建議劑量</div>`
     : s.base
-    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p))
+    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), !!(s.baseTrait && s.baseTrait.key === "peds"))
     : `<div class="cdose">無法判定基礎劑量</div>`;
   // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
   // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；「維持原劑量」等也照樣列出
@@ -2269,7 +2270,7 @@ function table(rows, g, terms){
       const gen = g.cols.filter(c => !isSrcCol(c));          // 備註等欄也依換行對齊到對應劑量段
       const L = {rc:-1, fc:-1, gen, fq, main, rest:g.cols.filter(c => !gen.includes(c))};
       const on = ptReady(), hiOn = on && colTraits(main).some(t => activeTraits().includes(t));
-      return subTable(rows, terms, L, hiOn);
+      return subTable(rows, terms, L, hiOn, colTraits(main).some(t => t.key === "peds"));
     }
   }
   const th = g.cols.map(c => `<th>${esc(HEAD[c])}</th>`).join("");
@@ -2355,7 +2356,7 @@ function cards(rows, terms){
 }
 // 只有短值（Q8H、2 mg/kg）才不換行；長句照常換行，避免整欄被撐寬
 const shortNW = v => String(v || "").split("\n").every(l => l.trim().length <= 18);
-function subTable(rows, terms, L, renalOn){
+function subTable(rows, terms, L, renalOn, keepBand){
   // C 版面：〔適應症〕｜〔條件〕｜速效／劑量／頻率／備註…｜其他（肝功能、資料來源）
   const per = rows.map(r => {
     const others = L.gen.filter(c => c !== L.main);
@@ -2371,6 +2372,8 @@ function subTable(rows, terms, L, renalOn){
         items.push({...it, vals:{[L.main]:d, ...(L.fq != null ? {[L.fq]:f} : {})}});
       });
     }
+    // 兒科以外：不另列適應症色帶，適應症寫在劑量前（例：CrCl 10 - 50 ／ 一般劑量：1 - 2 g）
+    if (!keepBand) items.forEach(it => { if (it.ind){ it.vals[L.main] = it.ind + "：" + (it.vals[L.main] || ""); it.ind = ""; } });
     return {r, items, common:others.filter(c => !alignCols.includes(c))};
   });
   // A 版面：適應症＝同款色帶列；條件＝劑量上方小字
