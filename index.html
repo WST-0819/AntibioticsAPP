@@ -1893,7 +1893,7 @@ function doseLines(rows, dw, ei){
   const dIdx = di2 >= 0 ? di2 : Math.max(0, cols.findIndex(c => !c.lead && /劑量/.test(c.k)));
   const cs = cols[dIdx].ls.map(calcOf);
   if (cs.some(Boolean)) cols.splice(dIdx + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
-  const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) ? "nwr" : "", c === cols[dIdx] ? "cdz" : "", c.k === "備註" ? "cnote" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
+  const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) && c.ls.every(v => String(v).split("\n").every(l => l.trim().length <= 18)) ? "nwr" : "", c === cols[dIdx] ? "cdz" : "", c.k === "備註" ? "cnote" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
   // 適應症／條件欄：連續相同的格子合併
   const runLen = (c, j) => { let k = 1; while (j + k < n && c.ls[j + k] === c.ls[j]) k++; return k; };
   const td = (c, j) => {
@@ -2251,6 +2251,8 @@ function cards(rows, terms){
   const on = ptReady();
   return subTable(rows, terms, L, on && activeTraits().some(t => t.key === "renal"));
 }
+// 只有短值（Q8H、2 mg/kg）才不換行；長句照常換行，避免整欄被撐寬
+const shortNW = v => String(v || "").split("\n").every(l => l.trim().length <= 18);
 function subTable(rows, terms, L, renalOn){
   // C 版面：〔適應症〕｜〔條件〕｜速效／劑量／頻率／備註…｜其他（肝功能、資料來源）
   const per = rows.map(r => {
@@ -2288,11 +2290,11 @@ function subTable(rows, terms, L, renalOn){
         if (common.includes(c)){
           if (i > 0) return "";
           const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
-          return `<td class="bd${RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "") ? " nw" : ""}"${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+          return `<td class="bd${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
         }
         const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
         const tick = cls === "hit" && c === L.main && x.first ? '<span class="tick">✓</span>' : "";
-        return `<td class="bd${cls ? " " + cls : ""}${RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "") ? " nw" : ""}${inn}">${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
+        return `<td class="bd${cls ? " " + cls : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
       if (i === 0) h += L.rest.map(c => {
         const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
