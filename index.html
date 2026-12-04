@@ -2090,7 +2090,7 @@ function conclusion(r, s){
   const main = kidNoPeds
     ? `<div class="cdose">表中無兒科劑量資料，不提供建議劑量</div>`
     : s.base
-    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), !!(s.baseTrait && s.baseTrait.key === "peds"))
+    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p))
     : `<div class="cdose">無法判定基礎劑量</div>`;
   // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
   // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；「維持原劑量」等也照樣列出
@@ -2274,7 +2274,7 @@ function table(rows, g, terms){
       const gen = g.cols.filter(c => !isSrcCol(c));          // 備註等欄也依換行對齊到對應劑量段
       const L = {rc:-1, fc:-1, gen, fq, main, rest:g.cols.filter(c => !gen.includes(c))};
       const on = ptReady(), hiOn = on && colTraits(main).some(t => activeTraits().includes(t));
-      return subTable(rows, terms, L, hiOn, colTraits(main).some(t => t.key === "peds"));
+      return subTable(rows, terms, L, hiOn);
     }
   }
   const th = g.cols.map(c => `<th>${esc(HEAD[c])}</th>`).join("");
@@ -2376,7 +2376,7 @@ function subTable(rows, terms, L, renalOn, keepBand){
         items.push({...it, vals:{[L.main]:d, ...(L.fq != null ? {[L.fq]:f} : {})}});
       });
     }
-    // 兒科以外：不另列適應症色帶，適應症寫在劑量前（例：CrCl 10 - 50 ／ 一般劑量：1 - 2 g）
+    // 不另列適應症色帶（兒科亦同），適應症寫在劑量前（例：CrCl 10 - 50 ／ 一般劑量：1 - 2 g）
     if (!keepBand) items.forEach(it => { if (it.ind){ it.vals[L.main] = it.ind + "：" + (it.vals[L.main] || ""); it.ind = ""; } });
     return {r, items, common:others.filter(c => !alignCols.includes(c))};
   });
