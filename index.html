@@ -159,9 +159,12 @@
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
   .dtab tr.cband td{background:#0f766e;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;letter-spacing:.02em;border-bottom:0}
-  .concl .cmod{margin-top:12px;padding-top:10px;border-top:1px dashed color-mix(in srgb,currentColor 25%,transparent)}
-  .concl .cmodh{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:#b45309;border-radius:6px;padding:2px 9px;margin-bottom:6px}
-  .concl .cmodh span{font-weight:600;opacity:.9;margin-left:8px}
+  .concl .cmods{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);display:grid;row-gap:6px}
+  .concl .cmrow{display:grid;grid-template-columns:4.5em 1fr;column-gap:12px;align-items:baseline}
+  .concl .cml{font-size:13px;font-weight:800;opacity:.75}
+  .concl .cmv{font-size:14.5px;font-weight:700;line-height:1.45}
+  .concl .cmc{font-weight:600;opacity:.75;margin-left:10px}
+  .concl .cmf{font-weight:800;margin-left:14px}
   .wls{display:grid;grid-template-columns:minmax(0,max-content) auto;column-gap:22px;row-gap:3px;align-items:baseline}
   .wls .wl{display:contents}
   .wls .wf{font-weight:700;white-space:nowrap}
@@ -2080,14 +2083,25 @@ function conclusion(r, s){
     : s.base
     ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p))
     : `<div class="cdose">無法判定基礎劑量</div>`;
-  // ECMO、肥胖等需另外比對的族群：比中的建議也列在劑量建議框內（各自一段，標題＝族群與判定依據）
+  // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
+  // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；建議只是「不需調整／維持原劑量」就不列
+  const RE_KEEP = /^(?:維持原?劑量|不[須需]調整|無須調整|no\s*(?:dose\s*)?(?:adjust|change)|minimal impact|無影響)/i;
   const modHtml = kidNoPeds ? "" : s.modifiers.map(m => {
+    const rows = (m.rows || []).filter(x => x.k !== "備註" && x.v && x.v !== "—");
+    const dose = rows.find(x => /劑量/.test(x.k)) || rows[0];
+    if (!dose) return "";
     const dwm = m.trait.key === "obese" ? (obeseDoseWeight(r, p) || doseWeight(r, p)) : doseWeight(r, p);
-    const body = (m.rows && m.rows.length) ? doseLines(m.rows, dwm && !dwm.na ? dwm : {na:true, w:0, tag:""})
-      : `<div class="cdose" style="white-space:pre-line">${esc(unsep(m.line || m.text || ""))}</div>`;
-    const nt = m.trait.note ? m.trait.note(p) : "";
-    return `<div class="cmod"><div class="cmodh">${esc(m.trait.label)}${nt ? `<span>${esc(nt)}</span>` : ""}</div>${body}</div>`;
-  }).join("");
+    const lines = String(unsep(dose.v)).split("\n").map(l => l.replace(/​/g, "").trim()).filter(Boolean);
+    if (!lines.length || lines.every(l => RE_KEEP.test(l))) return "";
+    const fr = rows.find(x => x.k === "頻率"), fl = fr ? String(fr.v).split("\n").map(l => l.replace(/​/g, "").trim()).filter(Boolean) : [];
+    const html = lines.filter(l => !RE_KEEP.test(l)).map((l, i) => {
+      const c = dwm && !dwm.na ? obwCalc(l, dwm).map(t => t.replace(/^[^：]*：/, "")).join("；") : "";
+      const f = fl.length === lines.length ? fl[i] : (fl.length === 1 ? fl[0] : "");
+      return `<div class="cmv">${esc(l)}${c ? `<span class="cmc">→ ${esc(c)}</span>` : ""}${f ? `<span class="cmf">${esc(f)}</span>` : ""}</div>`;
+    }).join("");
+    return `<div class="cmrow"><div class="cml">${esc(m.trait.label)}</div><div>${html}</div></div>`;
+  }).filter(Boolean).join("");
+  const modBlock = modHtml ? `<div class="cmods">${modHtml}</div>` : "";
 
   // 劑量與頻率整合成一行一行：「劑量 …… 頻率」（逐行對齊；頻率只有一個就每行共用）
   const inlineRows = rows => {
@@ -2181,7 +2195,7 @@ function conclusion(r, s){
     const b1 = nocol.length ? `${nocol.map(m => m.trait.label).join("、")}：此藥表中無對應族群資料。` : "";
     notes.push(`<div class="cmiss">${esc(a1)}${a1 && b1 ? " " : ""}${esc(b1)}</div>`);
   }
-  return {main:`<div class="concl${amb ? " amb" : ""}">${main}${modHtml}</div>` + topw.join(""),
+  return {main:`<div class="concl${amb ? " amb" : ""}">${main}${modBlock}</div>` + topw.join(""),
           side:whyTable + notes.join("")};
 }
 
