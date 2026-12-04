@@ -411,7 +411,7 @@
     </div>
     <div class="ptbody">
       <div class="ptgrid">
-        <div class="ptf"><label>年齡 (歲)</label><input id="p_age" type="number" inputmode="decimal" step="0.01" min="0" max="120" placeholder="未滿1歲：0.25；月齡不明填 0"></div>
+        <div class="ptf"><label>年齡 (歲)</label><input id="p_age" type="number" inputmode="decimal" step="0.01" min="0" max="120" placeholder="未滿1歲填 0"></div>
         <div class="ptf"><label>性別</label><select id="p_sex"><option value="M">男</option><option value="F">女</option></select></div>
         <div class="ptf"><label>身高 (cm)</label><input id="p_ht" type="number" inputmode="decimal" min="0"></div>
         <div class="ptf"><label>體重 (kg)</label><input id="p_wt" type="number" inputmode="decimal" min="0"></div>
@@ -680,7 +680,7 @@ function calc(){
 }
 const r1 = n => (Math.round(n * 10) / 10).toFixed(1);
 // 未滿 2 歲改以月齡顯示，避免「0.17 歲」這種不好讀的寫法
-const ageTxt = a => a == null ? "" : a === 0 ? "未滿 1 歲" : (a < 2 ? Math.round(a * 12) + " 個月" : r1(a).replace(/\.0$/, "") + " 歲");
+const ageTxt = a => a == null ? "" : a < 1 ? "未滿 1 歲" : (a < 2 ? Math.round(a * 12) + " 個月" : r1(a).replace(/\.0$/, "") + " 歲");
 
 /* =========================================================
    特性（traits）定義
@@ -977,8 +977,8 @@ function evalConds(nc, p){
     const v = valOf(k, p);
     if (v == null){ unknown.push(k); return; }
     any = true;
-    // 年齡填 0＝未滿 1 歲、月齡不明：該段年齡條件只要與 [0, 1) 歲有交集就算符合（<1 歲的建議全部列出）
-    if (k === "age" && v === 0){ if (!infantOverlap(byVar[k])) ok = false; return; }
+    // 年齡只篩到「歲」：未滿 1 歲的病人，條件只要與 [0, 1) 歲有交集就算符合（<7 天、8-60 天、<3 個月…全部列出）
+    if (k === "age" && v < 1){ if (!infantOverlap(byVar[k])) ok = false; return; }
     // 同一段裡同一個變數的多個條件是交集（例："≥3 months and <2 years"），不是聯集
     if (!byVar[k].every(c => hold(c, v))) ok = false;
   });
