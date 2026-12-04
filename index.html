@@ -2078,7 +2078,7 @@ function doseWeight(r, p){
 function obwCalc(v, dw){
   if (!dw || dw.na || !v) return [];
   const out = [], seen = new Set();
-  const re = /(\d+(?:\.\d+)?)(?:\s*(?:[-–~～]|to\b|至)\s*(\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|units?|u|iu)\s*\/\s*kg(\s*\/\s*(?:dose|day|d|hr|h|min))?/gi;
+  const re = /(\d+(?:\.\d+)?)(?:\s*(?:[-–~～]|to\b|至)\s*(\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|mu|units?|u|iu)\s*\/\s*kg(\s*\/\s*(?:dose|day|d|hr|h|min))?/gi;
   const okLab = t => t && t.length <= 40 && !/\d\s*(?:mg|mcg|g|units?|iu)\b/i.test(t);
   let m;
   while ((m = re.exec(v))){
@@ -2114,7 +2114,8 @@ function pedsCap(doseLine, freq, note, dw){
   if (!dw || dw.na) return "";
   const dm = String(doseLine).match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s*(?:[-–~～]|to\b|至)\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|gm|mu|million units|units?|iu|u)\s*\/\s*kg(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
   if (!dm) return "";
-  const xm = String(note).match(/(?:max\w*(?:\s*(?:daily\s*)?dose)?|上限|最大(?:劑量)?|最高(?:劑量)?|不超過|不可超過)\s*[：:]?\s*(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|gm|g|mu|million units|units?|iu|u)\b(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
+  const xm = String(note).match(/(?:max\w*(?:\s*(?:daily\s*)?dose)?|上限|最大(?:劑量)?|最高(?:劑量)?|不超過|不可超過)\s*[：:]?\s*(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|gm|g|mu|million units|units?|iu|u)\b(?!\s*\/\s*kg)(?:\s*\/\s*(dose|day|d|次|天|日))?/i)
+    || String(note).match(/(?:max\w*(?:\s*(?:daily\s*)?dose)?|上限|最大(?:劑量)?|最高(?:劑量)?|不超過|不可超過)[^\n]*?\bor\s+(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|gm|g|mu|units?|iu|u)\b(?!\s*\/\s*kg)(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
   if (!xm) return /max|上限|最大劑量|最高劑量|不可?超過/i.test(note) ? "備註有上限說明，請核對" : "";
   const ub = unitBase(dm[3]), xb = unitBase(xm[2]);
   if (!ub || !xb || ub.fam !== xb.fam) return "";
