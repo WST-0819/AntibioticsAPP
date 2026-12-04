@@ -1232,6 +1232,10 @@ const unsep = v => String(v || "").split("\n").map(l => l.includes(SEP) ? l.spli
 function ctxPick(rawMain, others){
   const {ctx, items} = itemsOf(rawMain, others, x => x.m.match || !x.m.parsed);
   const inc = ctx.filter(x => !x.head && (x.m.match || !x.m.parsed));
+  // 只列篩選出的建議：同一適應症內只比中一段（以段為單位），條件已經用來篩選了就不再寫出；
+  // 同時比中兩段以上（無法再區分，例：未滿 1 歲的 PNA ≤7 days／8-60 days）才保留條件
+  const segsIn = ind => new Set(items.filter(it => it.ind === ind && it.m && it.m.match).map(it => it.k)).size;
+  items.forEach(it => { if (it.m && it.m.match && segsIn(it.ind) <= 1) it.cond = ""; });
   const main = items.map(encItem), oth = (others || []).map((o, j) => items.map(it => it.oth[j] || ZW));
   return {ctx, inc, items, main, oth, anyParsed:ctx.some(x => x.m.parsed), anyMatch:ctx.some(x => !x.head && x.m.match)};
 }
