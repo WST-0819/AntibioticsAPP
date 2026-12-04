@@ -2006,11 +2006,11 @@ function drugCell(r, terms){
           <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</td>`;
 }
 function table(rows, g, terms){
-  // 兒科：比照成人基本資料的劑量／頻率對照版面
-  if (/幼兒|兒科|小兒|pediatric|peds/i.test(g.title)){
+  // 所有族群表都比照成人基本資料：主劑量欄逐段分列，速效劑量／頻率逐行對齊
+  {
     const fq = g.cols.find(c => RE_FREQ.test(HEAD[c]));
-    const main = g.cols.find(c => /劑量|dose/i.test(HEAD[c] || "") && !RE_LOAD.test(HEAD[c]) && c !== fq);
-    if (main != null && fq != null){
+    const main = g.cols.find(c => /劑量|dose/i.test(HEAD[c] || "") && !RE_LOAD.test(HEAD[c]) && c !== fq && !isSrcCol(c));
+    if (main != null){
       const gen = g.cols.filter(c => c === main || c === fq || RE_LOAD.test(HEAD[c]));
       const L = {rc:-1, fc:-1, gen, fq, main, rest:g.cols.filter(c => !gen.includes(c))};
       const on = ptReady(), hiOn = on && colTraits(main).some(t => activeTraits().includes(t));
