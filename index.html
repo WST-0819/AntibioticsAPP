@@ -2385,6 +2385,12 @@ function subTable(rows, terms, L, renalOn, keepBand){
       });
     }
     // 不另列適應症色帶（兒科亦同），適應症寫在劑量前（例：CrCl 10 - 50 ／ 一般劑量：1 - 2 g）
+    // 劑量行尾已寫了頻率、且與頻率欄同一行相同 → 劑量格不再重複
+    const nf = v => String(v || "").replace(/\s+/g, "").toUpperCase();
+    if (L.fq != null) items.forEach(it => { const f = (it.vals[L.fq] || "").trim(), d = it.vals[L.main] || "";
+      if (f && !f.includes("\n") && nf(d).endsWith(nf(f)) && nf(d) !== nf(f)){
+        const re = new RegExp("\\s*" + f.split(/\s+/).map(z => z.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*") + "\\s*$", "i");
+        it.vals[L.main] = d.replace(re, ""); } });
     if (!keepBand) items.forEach(it => { if (it.ind){ it.vals[L.main] = it.ind + "：" + (it.vals[L.main] || ""); it.ind = ""; } });
     return {r, items, common:others.filter(c => !alignCols.includes(c))};
   });
@@ -2423,7 +2429,7 @@ function subTable(rows, terms, L, renalOn, keepBand){
         }
         const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
         const tick = "";   // 查檢表比中只以背景色標示，不打勾
-        const sub = c === L.main && showCond ? `<div class="bsubc">${esc(x.cond)}</div>` : "";
+        const sub = showCond ? (c === L.main ? `<div class="bsubc">${esc(x.cond)}</div>` : `<div class="bsubc" aria-hidden="true">&nbsp;</div>`) : "";
         return `<td class="bd${cls ? " " + cls : ""}${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
       h += tail(f);
