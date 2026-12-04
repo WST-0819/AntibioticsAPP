@@ -1143,7 +1143,8 @@ function findingsFor(r, t){
     const isNoteCol = RE_NOTECOL.test(HEAD[c]);
     const multiLine = val.split("\n").filter(x => x.trim()).length > 1;
     // 備註只有一行＝整個藥共通的備註，不逐段對齊（只顯示一次）
-    const gm = (RE_FREQ.test(HEAD[c]) || RE_LOAD.test(HEAD[c]) || (isNoteCol && multiLine)) ? groupMainCol(c) : null;
+    // 頻率、速效劑量、備註只有一行＝共通值，整格用一次；多行才逐段對齊
+    const gm = multiLine && (RE_FREQ.test(HEAD[c]) || RE_LOAD.test(HEAD[c]) || isNoteCol) ? groupMainCol(c) : null;
     if (gm != null && cell(r[gm]) && !freqOwnCond(val) && splitSegs(cell(r[gm])).some(x => matchSeg(x).parsed)){
       const segs0 = alignFreq(r[gm], r[c], isNoteCol), grp = segGroups(segs0.map(x => x.seg));
       const al = segs0.map((x, i) => ({s:x.freq, m:matchSeg(x.seg), h:grp[i].head}));
@@ -1205,7 +1206,7 @@ function baseDoseCols(r){
       const use = al.filter(x => !x.g.head && (x.m.match || !x.m.parsed));
       const nM = lb => use.filter(x => x.m.match && x.g.label === lb).length;
       mc.val = use.map(x => (x.g.label ? x.g.label + "｜" : "") + (x.m.match && nM(x.g.label) > 1 ? x.seg : doseOf(x.seg))).join("\n");
-      out.filter(x => x !== mc && !freqOwnCond(x.val)).forEach(x => {
+      out.filter(x => x !== mc && !freqOwnCond(x.val) && x.val.split("\n").filter(l => l.trim()).length > 1).forEach(x => {
         const ax = alignFreq(r[mc.col], r[x.col]);
         x.val = al.map((y, i) => use.includes(y) ? ax[i].freq : "").filter(Boolean).join("\n");
       });
