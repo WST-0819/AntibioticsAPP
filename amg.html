@@ -135,8 +135,6 @@ button.rpt{background:var(--ok)}
   </div>
   <canvas id="chart_nomo" height="300" style="margin-top:10px"></canvas>
   <div class="note">輸入隨機濃度與抽血時間後，紅點即為落點，綠色區域為建議給藥間隔；落在線上取較長間隔。Amikacin 濃度已自動除以 3 後再標示。曲線依 Stanford Aminoglycoside Dosing Guide Appendix A2（Urban &amp; Craig）圖形數位化。</div>
-  <h3>後續追蹤抽血建議</h3>
-  <div id="eFollow"></div>
 
 </div>
 
@@ -412,7 +410,7 @@ function crclInterval(crcl,key){ // Stanford 起始間隔表
 function runNomo(){
  const N=NOMO[nomoKey()],t=dtHours($('e_d0').value,$('e_h0').value,$('e_d1').value,$('e_h1').value),c=+$('e_c').value;
  $('e_t').value=isFinite(t)?f(t,2):'';$('e_err').textContent='';$('tNomo').innerHTML='';
- let pt=null,ivOut=null;
+ let pt=null;
  if(c&&isFinite(t)){
   if(t<6||t>14){$('e_err').textContent='抽血時間需在開始輸注後 6–14 小時內才能對照 nomogram。';}
   else{const cp=drug()==='ak'?c/N.div:c;let iv=N.low,top=false;
@@ -422,22 +420,9 @@ function runNomo(){
     ['判讀用濃度',f(cp,2)+' mcg/mL'+(drug()==='ak'?'（實測 '+c+' ÷ '+N.div+'）':'')],
     ['建議間隔',top?'<span class="tag t-bad">高於 Q48 線</span>':'<span class="tag t-ok">Q'+iv+'H</span>']])+
     (w.length?`<tr><td colspan="2" class="err">${w.join(' ')}</td></tr>`:'');
-   pt=[t,cp];if(!top)ivOut=iv;}}
- drawNomo(N,pt);followUp(ivOut);
+   pt=[t,cp];}}
+ drawNomo(N,pt);
 }
-function followUp(iv){
- const fmt=d=>`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
- const s=parseHM($('e_h0').value),d0=$('e_d0').value;let t0=null;
- if(s&&d0){t0=new Date(d0+'T00:00');t0.setHours(s.H,s.M);}
- const rowsF=[];
- if(iv&&t0){const nd=new Date(t0.getTime()+iv*3600e3),et=new Date(nd.getTime()-6*3600e3);
-  rowsF.push(['下一劑給藥時間',fmt(nd)+'（Q'+iv+'H）']);
-  rowsF.push(['Early trough（下一劑前 6 小時）',fmt(et)+'　目標 <1 mcg/mL；腎功能急性變化或懷疑給藥失敗時抽']);}
- rowsF.push(['定期追蹤隨機濃度','至少每週一次']);
- rowsF.push(['聽力檢查','預期療程 >2 週時考慮']);
- $('eFollow').innerHTML='<div class="scroll"><table>'+rows(rowsF)+'</table></div>'+
-  (iv&&t0?'':'<div class="note">完成隨機濃度判讀後，會依建議間隔自動帶出下一劑與 early trough 抽血時間。</div>')+
-  '<div class="note">依 Stanford Aminoglycoside Dosing Guide Appendix A2（Urban &amp; Craig）Follow up monitoring。</div>';}
 function drawNomo(N,pt){
  const cv=$('chart_nomo'),w=cv.clientWidth||600,h=300,dpr=window.devicePixelRatio||1;cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';
  const g=cv.getContext('2d');g.scale(dpr,dpr);const css=getComputedStyle(document.documentElement),C=k=>css.getPropertyValue(k);
