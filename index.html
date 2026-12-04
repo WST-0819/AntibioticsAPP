@@ -2207,7 +2207,9 @@ function conclusion(r, s){
   if (kidNoPeds)
     notes.push(`<div class="cwarn">⚠ 本表尚未新增此藥兒科劑量資料；請參考UpToDate、Micromedex 做為劑量最終確認。</div>`);
   const topw = [];
-  if (!kidNoPeds && s.pedsRenal){
+  // 腎功能正常（Schwartz eGFR ≥ 90）不提醒；透析、未滿 1 歲或無法估算時照常提醒
+  const prOn = s.pedsRenal && (s.pedsRenal.dial || s.pedsRenal.infant || s.pedsRenal.egfr == null || s.pedsRenal.egfr < 90);
+  if (!kidNoPeds && prOn){
     const eg = !s.pedsRenal.infant && s.pedsRenal.egfr != null ? `（Schwartz eGFR ${esc(r1(s.pedsRenal.egfr))} mL/min/1.73m²）` : "";
     topw.push(s.pedsRenal.dial
       ? `<div class="cwarn">⚠ 目前建議為腎功能正常者劑量，本表尚無小兒${esc(s.pedsRenal.dial)}調整資料，請參考UpToDate、Micromedex 確認劑量。</div>`
