@@ -1151,7 +1151,7 @@ function findingsFor(r, t){
       const sel = al.filter(x => !x.h && (x.m.match || !x.m.parsed));
       const hits = sel.filter(x => x.s).map(x => x.s);
       // 備註：保留與劑量段一一對應的位置（沒有備註的段為空字串），輸出時接在各自那一行劑量後面
-      const noteLines = RE_NOTECOL.test(HEAD[c]) ? sel.map(x => (x.s || "").replace(/\n+/g, "；")) : null;
+      const noteLines = RE_NOTECOL.test(HEAD[c]) ? sel.map(x => x.s || "") : null;
       if (hits.length) out.push({col:c, head:HEAD[c], group:(COLG[c] && COLG[c].title) || "", val, segs:al.filter(x => x.s),
                                  hits, noteLines, anyParsed:true, whole:false, src:srcFor(c, r)});
       return;
@@ -1259,16 +1259,14 @@ function doseRows(parts){
   const main = rows.filter(x => x.k !== "備註");
   if (!notes.length || !main.length) return rows;
   const host = main.find(x => x.k === "建議劑量" || x.k === "維持劑量") || main[main.length - 1];
-  // 備註逐段對齊：每行劑量接自己那段的備註
   const hl = host.v.split("\n");
-  if (notes.length === 1 && notes[0].lines && notes[0].lines.length === hl.length){
-    host.v = hl.map((l, i) => notes[0].lines[i] ? l + "（" + notes[0].lines[i] + "）" : l).join("\n");
-    return main;
-  }
-  const txt = notes.map(x => x.v).join("；");
-  // 劑量有多行時，共通備註不要黏在最後一行（看起來像只屬於那一段），改成獨立一欄跨列顯示
-  if (hl.length > 1) return [...main, {k:"備註", v:txt.replace(/\n+/g, "；"), src:notes[0].src}];
-  host.v = host.v + "（" + txt + "）";
+  // 備註逐段對齊：獨立「備註」欄，每列放自己那段的備註（保留原始換行）
+  if (notes.length === 1 && notes[0].lines && notes[0].lines.length === hl.length)
+    return [...main, {k:"備註", v:notes[0].lines.join("\n"), ls:notes[0].lines.slice(), src:notes[0].src}];
+  const raw = notes.map(x => x.v).join("\n");
+  // 劑量或備註有多行 → 獨立一欄跨列顯示，保留原始換行；兩者都只有一行才併入括號
+  if (hl.length > 1 || raw.includes("\n")) return [...main, {k:"備註", v:raw, block:true, src:notes[0].src}];
+  host.v = host.v + "（" + raw + "）";
   return main;
 }
 // 表格列壓成一行純文字（供分類判斷與警告句使用）
@@ -1762,10 +1760,11 @@ function doseLines(rows, dw, ei){
   const linesOf = v => String(v).split("\n").map(l => l.trim()).filter(Boolean)
     .reduce((a, l) => (a.length && RE_CONT.test(l) ? (a[a.length - 1] += "\n" + l) : a.push(l), a), []);
   const di = Math.max(0, rows.findIndex(x => /劑量/.test(x.k)));
-  const cols = rows.map(x => ({k:x.k, ls:linesOf(x.v)}));
+  // 備註：逐段對齊時用既有的 ls（每格可含換行）；共通備註整格一塊（保留換行、跨列），不參與行數判斷
+  const cols = rows.map(x => ({k:x.k, ls: x.ls ? x.ls.slice() : x.block ? [String(x.v)] : linesOf(x.v), keep: !!(x.ls || x.block)}));
   const multi = cols.filter(c => c.ls.length > 1).map(c => c.ls.length);
   const n = multi.length && multi.every(m => m === multi[0]) ? multi[0] : 1;
-  if (n === 1) cols.forEach(c => { c.ls = [c.ls.join("\n")]; });
+  if (n === 1) cols.forEach(c => { if (!c.keep || c.ls.length > 1) c.ls = [c.ls.join("\n")]; });
   const calcOf = v => obwCalc(v, dw).map(t => t.replace(/^[^：]*：/, "")).join("；");
   const cs = cols[di].ls.map(calcOf);
   if (cs.some(Boolean)) cols.splice(di + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
