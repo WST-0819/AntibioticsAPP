@@ -2056,7 +2056,7 @@ function doseWeight(r, p){
 function obwCalc(v, dw){
   if (!dw || dw.na || !v) return [];
   const out = [], seen = new Set();
-  const re = /(\d+(?:\.\d+)?)(?:\s*[-–~～]\s*(\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|units?|u|iu)\s*\/\s*kg(\s*\/\s*(?:dose|day|d|hr|h|min))?/gi;
+  const re = /(\d+(?:\.\d+)?)(?:\s*(?:[-–~～]|to\b|至)\s*(\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|units?|u|iu)\s*\/\s*kg(\s*\/\s*(?:dose|day|d|hr|h|min))?/gi;
   const okLab = t => t && t.length <= 40 && !/\d\s*(?:mg|mcg|g|units?|iu)\b/i.test(t);
   let m;
   while ((m = re.exec(v))){
