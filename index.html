@@ -1133,6 +1133,7 @@ function alignFreq(renalRaw, freqRaw, keepExtra){
    ・條件標題（≥2 years to <18 years：）：管到縮排不再比它深為止，而且它的條件要併入底下每一行一起判斷
    回傳每段：seg、head（是否為標題）、heads（所屬標題段的索引）、m（含上層條件後的判定） */
 const ZW = "\u200b";
+const varsOf = t => [...new Set(numConds(t).map(c => c.v).concat(dialTags(t).length ? ["dial"] : []))];
 function segCtx(raw){
   const R = String(raw || "").split(/\r?\n/);
   const al = alignFreq(raw, "");
@@ -1148,9 +1149,12 @@ function segCtx(raw){
     const labelHead = single && !hc(t) && !RE_DOSE.test(t) && (colonEnd || isGroupHead(t, al[k + 1] && al[k + 1].seg));
     const condHead  = single && hc(t) && colonEnd && !/[:：].*\S.*[:：]\s*$/.test(t);
     if (labelHead){ stack = [{k, ind:myInd, cond:false}]; return {seg:t, head:true, heads:[], k}; }
-    stack = stack.filter(h => !h.cond || h.ind < myInd);
+    // 條件標題的範圍：縮排比它深的行都在底下；同層縮排時，只要這行判斷的是「不同變數」（年齡標題底下的體重行）也算底下，
+    // 同一個變數（下一個年齡區間）就是平行的下一項，結束該標題
+    const vs = varsOf(t);
+    stack = stack.filter(h => !h.cond || h.ind < myInd || (h.ind === myInd && !vs.some(v => h.vars.includes(v))));
     const heads = stack.map(h => h.k);
-    if (condHead){ stack.push({k, ind:myInd, cond:true}); return {seg:t, head:true, heads, k}; }
+    if (condHead){ stack.push({k, ind:myInd, cond:true, vars:vs}); return {seg:t, head:true, heads, k}; }
     return {seg:t, head:false, heads, k};
   });
   out.forEach(x => {
