@@ -1133,6 +1133,9 @@ function alignFreq(renalRaw, freqRaw, keepExtra){
    ・條件標題（≥2 years to <18 years：）：管到縮排不再比它深為止，而且它的條件要併入底下每一行一起判斷
    回傳每段：seg、head（是否為標題）、heads（所屬標題段的索引）、m（含上層條件後的判定） */
 const ZW = "\u200b";
+// 實際的「項目行」數：「上限…」「最大…」「(…)」這類補充行不算一行（例：「4 mg/kg／上限300 mg/day」是一個值）
+const itemLines = v => String(v || "").split("\n").map(l => l.trim()).filter(Boolean)
+  .filter(l => !/^(?:上限|最大|最高|max(?:imum)?\b|[(（])/i.test(l)).length;
 const varsOf = t => [...new Set(numConds(t).map(c => c.v).concat(dialTags(t).length ? ["dial"] : []))];
 function segCtx(raw){
   const R = String(raw || "").split(/\r?\n/);
@@ -1198,7 +1201,7 @@ function findingsFor(r, t){
     const val = cell(r[c]); if (!val) return;
     // 同組的速效劑量／頻率：主劑量欄有條件、本欄沒有自己的條件 → 依換行取比中那段的同一行
     const isNoteCol = RE_NOTECOL.test(HEAD[c]);
-    const multiLine = val.split("\n").filter(x => x.trim()).length > 1;
+    const multiLine = itemLines(val) > 1;
     // 備註只有一行＝整個藥共通的備註，不逐段對齊（只顯示一次）
     // 頻率、速效劑量、備註只有一行＝共通值，整格用一次；多行才逐段對齊
     const gm = multiLine && (RE_FREQ.test(HEAD[c]) || RE_LOAD.test(HEAD[c]) || isNoteCol) ? groupMainCol(c) : null;
@@ -1261,7 +1264,7 @@ function baseDoseCols(r){
   const fx = out.find(x => RE_FREQ.test(x.head));
   if (mc){
     // 依原始排版取比中的段落（標題獨立成行；條件標題的條件併入底下各行判斷）
-    const multi = x => !freqOwnCond(x.val) && x.val.split("\n").filter(l => l.trim()).length > 1;
+    const multi = x => !freqOwnCond(x.val) && itemLines(x.val) > 1;
     const ali = out.filter(x => x !== mc && multi(x));
     const pk = ctxPick(r[mc.col], ali.map(x => ({raw:r[x.col]})));
     const al = pk.ctx;
@@ -1282,7 +1285,7 @@ function baseDoseCols(r){
       if (activeTraits().some(t => t.key === "renal")) out.condMiss = true;
       const Z = "\u200b";
       mc.val = al.flatMap(x => x.seg.split("\n")).join("\n");
-      out.filter(x => x !== mc && !freqOwnCond(x.val)).forEach(x => {
+      out.filter(x => x !== mc && !freqOwnCond(x.val) && itemLines(x.val) > 1).forEach(x => {
         const ax = alignFreq(r[mc.col], r[x.col]);
         x.val = ax.flatMap(y => { const d = (y.disp || "").split("\n"), n = y.seg.split("\n").length;
           return Array.from({length:n}, (_, i) => (d[i] || "").trim() || Z); }).join("\n");
