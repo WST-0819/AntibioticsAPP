@@ -608,9 +608,11 @@ function ptLoad(){
 function ptSave(){ try{ localStorage.setItem("abx_patient", JSON.stringify(PT)); }catch(e){} }
 
 const num = v => { const n = parseFloat(v); return isFinite(n) && n > 0 ? n : null; };
+// 年齡可以是 0（新生兒、未滿 1 個月）：有填就算，空白才是未輸入
+const ageNum = v => { if (v == null || String(v).trim() === "") return null; const n = parseFloat(v); return isFinite(n) && n >= 0 ? n : null; };
 
 function calc(){
-  const age = num(PT.age), ht = num(PT.ht), wt = num(PT.wt), scr = num(PT.scr);
+  const age = ageNum(PT.age), ht = num(PT.ht), wt = num(PT.wt), scr = num(PT.scr);
   const female = PT.sex === "F";
   const o = {age, ht, wt, scr, female, dial: PT.dial,
              ecmo: PT.ecmo === "yes", crit: PT.crit === "yes", cp: PT.cp};
@@ -678,7 +680,7 @@ function calc(){
 }
 const r1 = n => (Math.round(n * 10) / 10).toFixed(1);
 // 未滿 2 歲改以月齡顯示，避免「0.17 歲」這種不好讀的寫法
-const ageTxt = a => a == null ? "" : (a < 2 ? Math.round(a * 12) + " 個月" : r1(a).replace(/\.0$/, "") + " 歲");
+const ageTxt = a => a == null ? "" : a * 12 < 1 ? "未滿 1 個月" : (a < 2 ? Math.round(a * 12) + " 個月" : r1(a).replace(/\.0$/, "") + " 歲");
 
 /* =========================================================
    特性（traits）定義
@@ -1567,13 +1569,13 @@ function ptRender(){
 
 
   const s = [];
-  if (c.age) s.push(ageTxt(c.age));
+  if (c.age != null) s.push(ageTxt(c.age));
   s.push(PT.sex === "F" ? "女" : "男");
   if (c.ht) s.push(c.ht + "cm");
   if (c.wt) s.push(c.wt + "kg");
   const sum = document.getElementById("ptsum");
   const acts = activeTraits();
-  if (!c.age && !c.ht && !c.wt && !c.scr && !acts.length){
+  if (c.age == null && !c.ht && !c.wt && !c.scr && !acts.length){
     sum.innerHTML = "尚未輸入 — 點此展開填寫，可自動比對劑量條件";
   }else{
     let tail = "";
@@ -1653,7 +1655,7 @@ function render(){
 /* ---------- 個人化建議 ---------- */
 function ptLine(){
   const c = calc(); const bits = [];
-  if (c.age) bits.push(ageTxt(c.age));
+  if (c.age != null) bits.push(ageTxt(c.age));
   bits.push(PT.sex === "F" ? "女" : "男");
   if (c.wt) bits.push(c.wt + "kg");
   activeTraits().forEach(t => bits.push(t.label + " " + t.note(c)));
