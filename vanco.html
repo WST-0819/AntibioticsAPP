@@ -163,9 +163,13 @@ details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac
 /* ===== 外觀主題（2026-12）：青綠主色、白卡片、標題色條、空白圖表睡貓 ===== */
 body{padding:20px 22px}
 .top{display:flex;align-items:center;gap:16px;margin:0 0 16px}
-.logo{display:inline-flex;align-items:center;justify-content:center;text-align:center;width:50px;height:50px;border-radius:50%;
-  border:2px solid #9fb8c2;background:radial-gradient(circle at 35% 30%,#f3f8fa,#dbe7ec);color:#33505c;
-  font:italic 600 10px/1.05 "Segoe Script","Brush Script MT","Comic Sans MS",cursive;flex:none}
+.logo{position:relative;flex:none;width:60px;height:60px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  background:radial-gradient(circle at 30% 25%,#ffffff 0%,#f1f7f9 55%,#dcebf0 100%);
+  box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 0 4px #fff,inset 0 0 0 5px rgba(19,127,151,.35),0 2px 6px rgba(20,60,80,.12)}
+.logo i{display:block;background:var(--head);-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat;transform:rotate(-8deg)}
+.logo .lj{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKoAAAA3CAYAAACcjtEfAAACrUlEQVR42u1dSW7EMAwzjfz/y+ylhx4yU8exrMUUUKCXLLUoak9bk0gkkoTC359QAunlaECmwQgcDkPGkQOgoXTV5VoE0gzSFQsJpBnCwi79HQ9SiFElAmkRoCqxihmThtPLJV1uB0sUEEDJlOQbo+1KImddPgRUgTRqqSg8u8r11wQHq4G1y4pdgAKduxjVu91LdZ9yMSoTHTw3Pvt0Np1KJq8kLEfDwx5JelDA5UcYLOLN74gc0GPx9bO1yjeTRAzIbisno1Z3tEaN+NYweoGOimetMtKgMxeecbjSWk+eMXNj7MtgMbyVMdLYQJ6yqSlQWbCss/JdEDRetdIb397jSpx5WoMaL+OqHcaFxQztZfD/nt+lIvnws6IxINqexOmpYT5Nynhyrx8br40w78mkS370TKZmFMfNpaGTOjxoBRoFXWw6dB8cPFgNZ2Nnll4/HJkOJ6x5BPgbtpenLNy+VcIF7US5nw8GPBcyuH40jcBljcFnSeUWuFfyVqknyCq7fTh//QaWBf/VioND+5LJAJfVWLAi6688zKGvs+wJf5Yb0DXwIDhbNpN9zgbagmjmqyj88nJwcFs0iqmUTPkQBnYU/LmZTT2YlIm6VgxU/2w7O1ORsmprF/NpzE6M+l4f9GyhwtmqV64+wIEVWSz5xG727UYgXfni3oB/c5+/imYwd4zJ6gg8h1IYdHYUk0bjufPzaUUDSRg6ZG22GwDuab8dEy02GAw+wHFwuQWvmaK9Y2p4jPnRaTjh0zVwfHcEA+lqYoFHPPqWZZiMOei8x+XxzYSyVYtrcHeFhYvlaJq+SqUkFlUQD/jETnkjQaV/8TKgXBRuZR4F1BNcvYBa6PuoSDyjKdHsoeTkUbumdWmJRECVCKgShWsCqkTAFVAFTomkaSBbIjlSfgCyULp8yGBByQAAAABJRU5ErkJggg==);width:40px;height:12.9px;margin-left:-4px}
+.logo .lp{--m:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAI8AAAAwCAYAAAAo/ykzAAACYklEQVR42u1c0Y7DIAzDqP//y76XezqdukGTYKgj7WnTWsA4xgRaczheHvz9OAoDB4Hn1LYZPMXAMYgKoh8OnOZ0ZvA8AYWZRzRtcVGKNHA2BA83Aq2BIwAeirGegSMOHoqyn4EjLphp68Ex09ksGEwmpk+DZyHzoIAFkARaA+cQnwd2kd8JHnwYJIgBzMBZFNfEAFGMdRxiaQsJTOPV1Ys0DzbQOo6NBDOFgAEXrq2dZF3YKeaDZ1F0oJn836UVlZEbowiu+mOA+RjZThTZDaPP5ipmvgSAk+Va//3+qYtNwVQ5874MYHGMgierkXgAMg6+AxJSKQInBBeMASe2qthaw7V48PGAdVTEO4M0GBNdd2b0xyWo9KvrkingVVGk2nPo9/3QYrDoQUDS+2KyPUxKg0MZ49rIFUYCcLhYj6zQOGF928WAwxa/JEVyfRAEz6mxAsS9sOAdSbVBFWmVC5mFYhoOEczzTelG1MYqg1khqjIAIpPryTi1DJPwmxXAKtMMCa5yVWnu3bPwwcQbFd8YlAJDK7/+whOgFD9Dj6D9QmSL5muz3Wwk7WXNsA6E65RQ8U7ddTRLGApizIzTLzqIELEUOEsPURkw/M5dpOEUErE7My9aYXrb/X6eDK3DoudsDZz/wENBoYxDdM6uRiF2ZR6I3jWkBkCsmJB9wzx/V9Q0W8NbcSEmTgLOCPNAaDZh8YqtHdIXjwvr+4G+TqTBhk1XYyVg65vNtLvvv91cRDLjoOh/UdCnIf4JirVMtZGG4N9mtocTe17I0H8QukmdPn9+3p2EHkyHLxpwOBwi8QMiF6t2WGz6iwAAAABJRU5ErkJggg==);width:36px;height:12.1px;margin-left:8px}
+@media (prefers-color-scheme:dark){.logo{background:radial-gradient(circle at 30% 25%,#2a3238,#1c2024);box-shadow:inset 0 0 0 2px var(--accent),inset 0 0 0 4px #1c2024,inset 0 0 0 5px rgba(42,157,182,.4)}}
 h1{font-size:24px;font-weight:700;color:var(--head);margin:0;padding-left:16px;border-left:2px solid var(--line);line-height:1.2}
 .nav{gap:8px;margin-bottom:16px}
 .nav button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-weight:500}
@@ -254,7 +258,7 @@ details.adv[open]>summary::before{transform:rotate(90deg)}
 </div></div>
 
 <div class="wrap wide">
-<header class="top"><span class="logo" aria-hidden="true">Just for<br>Pharm</span><h1>Vancomycin 計算器</h1></header>
+<header class="top"><span class="logo" role="img" aria-label="Just for Pharm"><i class="lj"></i><i class="lp"></i></span><h1>Vancomycin 計算器</h1></header>
 
 <div class="nav">
   <button class="on" data-p="init">Initial Dosing</button>
