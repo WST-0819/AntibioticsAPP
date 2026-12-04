@@ -360,6 +360,14 @@
   .concl.amb .dtab th{border-bottom-color:var(--warn-line)}
   .concl.amb .dtab td{border-bottom-color:color-mix(in srgb,var(--warn-line) 45%,transparent)}
   .dtab tr:nth-child(even){background:transparent}
+  /* 排版：同一段文字盡量不換行（只在原文換行處斷行），只有備註這類長句才換行 */
+  main{max-width:1760px}
+  .btbl td.bd .v,.btbl .bsubc{white-space:pre}
+  .btbl td.note .v{white-space:pre-wrap;min-width:18em}
+  .btbl td.bandc{white-space:nowrap}
+  .dtab td{white-space:pre;word-break:normal}
+  .dtab td .cnt,.dtab td.cnote{white-space:pre-line}
+  .dtab td.cnote{min-width:16em}
   .tipi:hover,.tipi.on{background:var(--accent);border-color:var(--accent);color:#fff}
   #tip{position:fixed;z-index:999;display:none;max-width:360px;padding:9px 11px;border-radius:7px;
     background:#1f2933;color:#f1f5f9;font-size:12.5px;line-height:1.6;white-space:pre-line;
@@ -2397,7 +2405,7 @@ function subTable(rows, terms, L, renalOn, keepBand){
       return drugCell(r, terms).replace('<td class="drugcell"', `<td class="drugcell"${rs}`); };
     const tail = (isFirst) => !isFirst ? "" : L.rest.map(c => {
       const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
-      return `<td${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+      return `<td${rs}${RE_NOTECOL.test(HEAD[c] || "") ? ' class="note"' : ""}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
     }).join("");
     its.forEach((x, i) => {
       if (isBand(i)){ const f = firstRow; out += `<tr class="bband">${lead()}<td class="bandc" colspan="${nGen}">${esc(x.ind)}</td>${tail(f)}</tr>`; }
@@ -2411,12 +2419,12 @@ function subTable(rows, terms, L, renalOn, keepBand){
         if (common.includes(c)){
           const g = grpOf(i); if (i !== starts[g]) return "";
           const k = gSize(g), v = cell(r[c]), bt = i === 0 ? extraBtns(r, HEAD[c] || "") : "";
-          return `<td class="bd${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${k > 1 ? ` rowspan="${k}"` : ""}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+          return `<td class="bd${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${k > 1 ? ` rowspan="${k}"` : ""}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
         }
         const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
         const tick = cls === "hit" && c === L.main && (x.first || showCond) ? '<span class="tick">✓</span>' : "";
         const sub = c === L.main && showCond ? `<div class="bsubc">${esc(x.cond)}</div>` : "";
-        return `<td class="bd${cls ? " " + cls : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
+        return `<td class="bd${cls ? " " + cls : ""}${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
       h += tail(f);
       out += `<tr${i < n - 1 && x.last ? ' class="bsub"' : ""}>${h}</tr>`;
