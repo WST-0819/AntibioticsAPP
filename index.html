@@ -1276,9 +1276,10 @@ function baseDoseCols(r){
         if (sp.f.trim()){ mc.val = sp.d; out.splice(out.indexOf(mc) + 1, 0, {col:mc.col, head:"頻率", val:sp.f, src:mc.src}); }
       }
       out.condSel = sel.map(x => ({seg:x.seg, src:mc.src, head:mc.head}));
-    } else if (al.some(x => x.m.parsed) && activeTraits().some(t => t.key === "renal")){
-      // 有寫 CrCl 條件、病人也有腎功能，但沒有任何一段涵蓋 → 標示未比中；整段原文逐行對齊列出（空白行保留位置）
-      out.condMiss = true;
+    } else if (al.some(x => x.m.parsed)){
+      // 有寫條件但沒有任何一段比中（病人沒有腎功能數值、或不在任何區間）→ 整段原文逐行對齊列出（空白行保留位置）；
+      // 病人有腎功能數值卻不在任何區間才標示未比中
+      if (activeTraits().some(t => t.key === "renal")) out.condMiss = true;
       const Z = "\u200b";
       mc.val = al.flatMap(x => x.seg.split("\n")).join("\n");
       out.filter(x => x !== mc && !freqOwnCond(x.val)).forEach(x => {
