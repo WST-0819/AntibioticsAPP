@@ -158,6 +158,14 @@
   .seg.dim{color:var(--muted)}
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
+  .dtab td.cind{font-size:13px;font-weight:800;background:color-mix(in srgb,var(--hit-line) 18%,transparent);padding:7px 10px;border-right:2px solid var(--hit-line);min-width:6em;max-width:11em}
+  .dtab td.ccnd{font-size:13px;font-weight:700;opacity:.85;padding-left:10px;padding-right:18px;min-width:6em;max-width:13em}
+  .dtab td.cdz{min-width:9em}
+  .dtab td.cind,.dtab td.ccnd{word-break:normal;overflow-wrap:normal;min-width:8em}
+  .dtab td.cnote{min-width:9em;word-break:normal;overflow-wrap:break-word;font-size:14px}
+  .dtab.lead td,.dtab.lead th{padding-right:16px}
+  .dtab th{white-space:normal !important}
+  .dtab td.wc{min-width:6em}
   .btbl tbody tr{background:transparent}
   .btbl tbody:nth-of-type(even){background:var(--zebra)}
   .btbl tr.bsub td.bd{border-bottom:1px dashed var(--line)}
@@ -168,6 +176,10 @@
   .btbl tbody tr:last-child td.bd{padding-bottom:9px}
   .btbl td.bd.hit{background:var(--hit);color:var(--hit-text);font-weight:600}
   .btbl td.bd.dim{color:var(--muted)}
+  .btbl td.bind{font-size:12.5px;font-weight:700;color:var(--accent,#0f766e);background:color-mix(in srgb,var(--hit-line,#2bb38a) 12%,transparent);border-right:2px solid color-mix(in srgb,var(--hit-line,#2bb38a) 55%,transparent);min-width:7em;max-width:11em;word-break:normal;vertical-align:top;padding:9px 10px}
+  .btbl td.bind.empty{background:transparent;border-right-color:transparent}
+  .btbl td.bcnd{font-size:12.5px;color:var(--muted);min-width:6em;max-width:12em;word-break:normal}
+  .btbl td.bcnd.hit{color:var(--hit-text)}
   .btbl td.bd .tick{font-weight:800;margin-right:4px}
   .segp{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .segp .seg{padding-right:10px}
@@ -1169,22 +1181,52 @@ function segCtx(raw){
   });
   return out;
 }
-/* 依結構取出適用的行（照原始排版）：標題只出現一次、獨立成行，底下是比中的原文；
-   others：同組其他欄（頻率／速效／備註）的原始文字，依換行取同一段，標題行對應空位 */
-function ctxPick(rawMain, others){
+/* C 版面：把劑量欄拆成「適應症｜條件｜劑量」的項目，一行劑量一個項目；
+   標題行不再自成一列，而是歸到底下各行的適應症（標籤標題）或條件（條件標題）。
+   others：同組其他欄（頻率／速效／備註）依換行取同一行。 */
+const SEP = "⁣";                                   // 適應症／條件／劑量 的分隔（隱形字元，只在程式內流通）
+const RE_ROUTE = /^(?:IV|IVD|IVF|IVP|PO|IM|SC|SQ|INH|IT)$/i;
+const stripC = t => String(t || "").trim().replace(/[:：]\s*$/, "").trim();
+function itemsOf(rawMain, others, keep){
+  const hcx = t => numConds(t).length > 0 || dialTags(t).length > 0;
   const ctx = segCtx(rawMain);
   const alO = (others || []).map(o => alignFreq(rawMain, o.raw, o.keepExtra));
-  const inc = ctx.filter(x => !x.head && (x.m.match || !x.m.parsed));
-  const lone = inc.filter(x => !x.heads.length && x.m.match).length === 1;
-  const main = [], oth = alO.map(() => []), done = new Set();
-  inc.forEach(x => {
-    x.heads.forEach(i => { if (done.has(i)) return; done.add(i);
-      main.push(ctx[i].seg.trim()); oth.forEach(a => a.push(ZW)); });
-    // 沒有標題、且只比中一段 → 只留劑量（同以前）；其餘照原文
-    main.push(!x.heads.length && lone && x.m.match ? doseOf(x.seg) : x.seg);
-    alO.forEach((a, j) => oth[j].push(((a[x.k] && a[x.k].freq) || "").trim() || ZW));
+  const isLab = x => x.head && !hcx(x.seg);
+  const items = [];
+  ctx.forEach((x, k) => {
+    if (x.head || (keep && !keep(x))) return;
+    const hs = x.heads.map(i => ctx[i]);
+    const ind0 = hs.filter(isLab).map(h => stripC(h.seg)).join(" / ");
+    const cond0 = hs.filter(h => !isLab(h)).map(h => stripC(h.seg));
+    const lines = x.seg.split("\n");
+    const oL = alO.map(a => String((a[k] && a[k].disp) || "").split("\n"));
+    let cc = cond0.slice(), st = 0;
+    // 第一行只有條件（例：「CrCl 20 - 40」底下接劑量）→ 當作這段的條件
+    if (lines.length > 1 && hcx(lines[0]) && !/[:：]\s*\S/.test(lines[0]) && !RE_DOSE.test(lines[0].replace(/[<>≤≥=]\s*\d+(?:\.\d+)?/g, ""))){ cc.push(stripC(lines[0])); st = 1; }
+    for (let j = st; j < lines.length; j++){
+      let t = lines[j].trim(), ind = ind0, cond = cc.slice();
+      const mm = t.match(/^([^:：]+)[:：]\s*(\S[\s\S]*)$/);
+      if (mm && !RE_ROUTE.test(mm[1].trim()) && !(RE_DOSE.test(mm[1]) && !hcx(mm[1]))){
+        const pre = mm[1].trim();
+        // 條件行底下的「一般劑量：」「CNS infection：」是該條件內的子項目，留在劑量格；最外層的名稱才是適應症
+        if (hcx(pre)){ cond.push(pre); t = mm[2].trim(); }
+        else if (!ind && st === 0){ ind = pre; t = mm[2].trim(); }
+      }
+      const oth = oL.map(l => (l[j] || "").trim());
+      if (j === lines.length - 1) oL.forEach((l, oi) => { const ex = l.slice(lines.length).map(z => z.trim()).filter(Boolean); if (ex.length) oth[oi] = [oth[oi], ...ex].filter(Boolean).join("\n"); });
+      items.push({ind, cond:cond.join(" ・ "), dose:t, oth, m:x.m, k, first:j === st, last:j === lines.length - 1});
+    }
   });
-  return {ctx, inc, main, oth, anyParsed:ctx.some(x => x.m.parsed), anyMatch:ctx.some(x => !x.head && x.m.match)};
+  return {ctx, items};
+}
+// 項目編成文字行（劑量欄用 SEP 帶著適應症、條件；沒有適應症也沒有條件時就是純劑量）
+const encItem = it => (it.ind || it.cond) ? it.ind + SEP + it.cond + SEP + it.dose : it.dose;
+const unsep = v => String(v || "").split("\n").map(l => l.includes(SEP) ? l.split(SEP).filter(Boolean).join("｜") : l).join("\n");
+function ctxPick(rawMain, others){
+  const {ctx, items} = itemsOf(rawMain, others, x => x.m.match || !x.m.parsed);
+  const inc = ctx.filter(x => !x.head && (x.m.match || !x.m.parsed));
+  const main = items.map(encItem), oth = (others || []).map((o, j) => items.map(it => it.oth[j] || ZW));
+  return {ctx, inc, items, main, oth, anyParsed:ctx.some(x => x.m.parsed), anyMatch:ctx.some(x => !x.head && x.m.match)};
 }
 const pairedFreq = (r, c) => PAIR[c] != null && cell(r[PAIR[c]]) && !freqOwnCond(cell(r[c]));
 
@@ -1283,14 +1325,10 @@ function baseDoseCols(r){
       // 有寫條件但沒有任何一段比中（病人沒有腎功能數值、或不在任何區間）→ 整段原文逐行對齊列出（空白行保留位置）；
       // 病人有腎功能數值卻不在任何區間才標示未比中
       if (activeTraits().some(t => t.key === "renal")) out.condMiss = true;
-      const Z = "\u200b";
-      mc.val = al.flatMap(x => x.seg.split("\n")).join("\n");
-      out.filter(x => x !== mc && !freqOwnCond(x.val) && itemLines(x.val) > 1).forEach(x => {
-        const ax = alignFreq(r[mc.col], r[x.col]);
-        x.val = ax.flatMap(y => { const d = (y.disp || "").split("\n"), n = y.seg.split("\n").length;
-          return Array.from({length:n}, (_, i) => (d[i] || "").trim() || Z); }).join("\n");
-        if (!x.val.replace(/[\u200b\n]/g, "")) x.val = "";
-      });
+      const oc = out.filter(x => x !== mc && !freqOwnCond(x.val) && itemLines(x.val) > 1);
+      const all = itemsOf(r[mc.col], oc.map(x => ({raw:r[x.col]})), null).items;
+      mc.val = all.map(encItem).join("\n");
+      oc.forEach((x, j) => { const v = all.map(it => it.oth[j] || ZW); x.val = v.some(z => z !== ZW) ? v.join("\n") : ""; });
       for (let i = out.length - 1; i >= 0; i--) if (!out[i].val) out.splice(i, 1);
     }
   }
@@ -1334,7 +1372,7 @@ function doseRows(parts){
 }
 // 表格列壓成一行純文字（供分類判斷與警告句使用）
 const rowsText = rows => rows.filter(x => x.k !== "備註").map(x => x.v).join("　");
-const rowsLine = rows => rows.map(x => (x.k === "建議劑量" ? "" : x.k + " ") + x.v).join("\n");
+const rowsLine = rows => rows.map(x => (x.k === "建議劑量" ? "" : x.k + " ") + unsep(x.v)).join("\n");
 
 /* 解析單一特性，回傳該族群對這位病人的結論。
    同一族群可能把資訊拆在多欄（速效劑量／維持劑量／頻率），一律合併成一段完整指示；
@@ -1353,7 +1391,7 @@ function resolveTrait(r, t){
       val = f.final ? f.hits.join("\n") : f.hits.map(h => multi && matchSeg(h).parsed ? h : doseOf(h)).join("\n");
       // 頻率／速效這類欄位的條文要冠上欄名才看得懂；腎功能欄的條文本身已含條件，不重複
       const pre = RE_MAIN.test(f.head) ? "" : f.head + "：";
-      f.hits.filter(h => h && h !== ZW).forEach(h => segs.push({seg:pre + h, src:f.src, head:f.head}));
+      f.hits.filter(h => h && h !== ZW).forEach(h => segs.push({seg:pre + unsep(h), src:f.src, head:f.head}));
     } else {
       val = f.val;
       segs.push({seg:f.head + "：" + f.val, src:f.src, head:f.head});
@@ -1831,13 +1869,36 @@ function doseLines(rows, dw, ei){
   const multi = cols.filter(c => c.ls.length > 1).map(c => c.ls.length);
   const n = multi.length && multi.every(m => m === multi[0]) ? multi[0] : 1;
   if (n === 1) cols.forEach(c => { if (!c.keep || c.ls.length > 1) c.ls = [c.ls.join("\n")]; });
+  // C 版面：劑量行帶有「適應症｜條件」時拆成前兩欄（沒有內容的欄不顯示）
+  const sc = cols.find(c => c.ls.some(l => l.includes(SEP)));
+  if (sc){
+    // 每格可能含多行（行數對不上而合併成一格時），逐行拆再合回
+    const parts = sc.ls.map(cellv => { const ps = String(cellv).split("\n").map(l => l.includes(SEP) ? l.split(SEP) : ["", "", l]);
+      return [0, 1, 2].map(i => ps.map(p => p[i]).filter((v, q, a) => i === 2 || v).join("\n")); });
+    sc.ls = parts.map(p => p[2]);
+    const lead = [];
+    if (parts.some(p => p[0])) lead.push({k:"適應症", ls:parts.map(p => p[0]), lead:"ind"});
+    if (parts.some(p => p[1])) lead.push({k:"條件", ls:parts.map(p => p[1]), lead:"cnd"});
+    cols.unshift(...lead);
+  }
   const calcOf = v => obwCalc(v, dw).map(t => t.replace(/^[^：]*：/, "")).join("；");
-  const cs = cols[di].ls.map(calcOf);
-  if (cs.some(Boolean)) cols.splice(di + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
-  const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) ? "nwr" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
-  const td = (c, j) => (c.ls.length === 1 && n > 1)
-    ? (j === 0 ? `<td rowspan="${n}"${cl(c)}>${esc(c.ls[0])}</td>` : "")
-    : `<td${cl(c)}>${esc(c.ls[j] || "")}</td>`;
+  const di2 = cols.findIndex(c => !c.lead && /劑量/.test(c.k) && !/負荷|速效/.test(c.k));
+  const dIdx = di2 >= 0 ? di2 : Math.max(0, cols.findIndex(c => !c.lead && /劑量/.test(c.k)));
+  const cs = cols[dIdx].ls.map(calcOf);
+  if (cs.some(Boolean)) cols.splice(dIdx + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
+  const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) ? "nwr" : "", c === cols[dIdx] ? "cdz" : "", c.k === "備註" ? "cnote" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
+  // 適應症／條件欄：連續相同的格子合併
+  const runLen = (c, j) => { let k = 1; while (j + k < n && c.ls[j + k] === c.ls[j]) k++; return k; };
+  const td = (c, j) => {
+    if (c.lead){
+      if (j > 0 && c.ls[j - 1] === c.ls[j]) return "";
+      const k = runLen(c, j);
+      return `<td class="${c.lead === "ind" ? "cind" : "ccnd"}"${k > 1 ? ` rowspan="${k}"` : ""}>${esc((c.ls[j] || "").replace(/\u200b/g, "")).replace(/\//g, "/<wbr>") || "—"}</td>`;
+    }
+    return (c.ls.length === 1 && n > 1)
+      ? (j === 0 ? `<td rowspan="${n}"${cl(c)}>${esc(c.ls[0])}</td>` : "")
+      : `<td${cl(c)}>${esc(c.ls[j] || "")}</td>`;
+  };
   let body = "";
   for (let j = 0; j < n; j++) body += `<tr>${cols.map(c => td(c, j)).join("")}</tr>`;
   // 延長輸注（資料表的 (Extended infusion) 列）：同表最後一列，欄位對齊、樣式與上方一致
@@ -1856,7 +1917,7 @@ function doseLines(rows, dw, ei){
       body += `<tr>` + cols.map((c, i) => `<td${c.calc ? ' class="wc"' : ""}>${i === dIdx ? lab : ""}${esc(vals[i])}</td>`).join("") + `</tr>`;
     }
   }
-  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="dtw"><table class="dtab${cols.some(c => c.lead) ? " lead" : ""}"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 /* ---------- 肥胖：劑量體重 ----------
@@ -2184,28 +2245,47 @@ function cards(rows, terms){
   return subTable(rows, terms, L, on && activeTraits().some(t => t.key === "renal"));
 }
 function subTable(rows, terms, L, renalOn){
-  const th = [...L.gen, ...L.rest].map(c => `<th>${esc(HEAD[c])}</th>`).join("");
-  const body = rows.map(r => {
-    // 段內每一行再拆成一列，換行時各欄仍逐行對齊；段與段之間才畫虛線
-    const subs = [];
-    basicSubrows(r, L).forEach(x => {
-      const ls = {}; let k = 1;
-      L.gen.forEach(c => { ls[c] = String(x.vals[c] || "").split("\n"); k = Math.max(k, ls[c].length); });
-      for (let j = 0; j < k; j++){
-        const vals = {}; L.gen.forEach(c => vals[c] = (ls[c][j] || "").trim());
-        subs.push({seg:x.seg, m:x.m, vals, first:j === 0, last:j === k - 1});
-      }
-    });
-    const n = subs.length;
-    const rs = n > 1 ? ` rowspan="${n}"` : "";
-    return `<tbody>` + subs.map((x, i) => {
-      const m = x.m || (x.seg ? matchSeg(x.seg) : {match:false, parsed:false});
+  // C 版面：〔適應症〕｜〔條件〕｜速效／劑量／頻率／備註…｜其他（肝功能、資料來源）
+  const per = rows.map(r => {
+    const others = L.gen.filter(c => c !== L.main);
+    const alignCols = others.filter(c => cell(r[c]) && !freqOwnCond(cell(r[c])) && itemLines(cell(r[c])) > 1);
+    let items = cell(r[L.main]) ? itemsOf(r[L.main], alignCols.map(c => ({raw:r[c], keepExtra:RE_NOTECOL.test(HEAD[c] || "")})), null).items
+      .map(it => ({...it, vals:Object.fromEntries([[L.main, it.dose], ...alignCols.map((c, j) => [c, it.oth[j]])])})) : [];
+    // 尚未整合的「腎功能調整」欄：接在後面，頻率取搭配欄或從行尾拆出
+    if (L.rc >= 0 && cell(r[L.rc])){
+      const fcOk = L.fc >= 0 && cell(r[L.fc]) && !freqOwnCond(cell(r[L.fc]));
+      itemsOf(r[L.rc], fcOk ? [{raw:r[L.fc]}] : [], null).items.forEach(it => {
+        let d = it.dose, f = fcOk ? it.oth[0] : "";
+        if (!f){ const sp = splitFreq(d); if (sp.f.trim()){ d = sp.d; f = sp.f; } }
+        items.push({...it, vals:{[L.main]:d, ...(L.fq != null ? {[L.fq]:f} : {})}});
+      });
+    }
+    return {r, items, common:others.filter(c => !alignCols.includes(c))};
+  });
+  const hasInd = per.some(p => p.items.some(i => i.ind)), hasCond = per.some(p => p.items.some(i => i.cond));
+  const th = (hasInd ? "<th>適應症</th>" : "") + (hasCond ? "<th>條件</th>" : "") + [...L.gen, ...L.rest].map(c => `<th>${esc(HEAD[c])}</th>`).join("");
+  const run = (arr, i, key) => { let k = 1; while (i + k < arr.length && arr[i + k][key] === arr[i][key]) k++; return k; };
+  const body = per.map(({r, items, common}) => {
+    const its = items.length ? items : [{ind:"", cond:"", vals:{}, m:null, first:true, last:true}];
+    const n = its.length, rs = n > 1 ? ` rowspan="${n}"` : "";
+    return `<tbody>` + its.map((x, i) => {
+      const m = x.m || {match:false, parsed:false};
       const cls = renalOn ? (m.match ? "hit" : (m.parsed ? "dim" : "")) : "";
+      const inn = x.last ? "" : " in";
       let h = i === 0 ? drugCell(r, terms).replace('<td class="drugcell"', `<td class="drugcell"${rs}`) : "";
+      if (hasInd && (i === 0 || its[i - 1].ind !== x.ind)){ const k = run(its, i, "ind");
+        h += `<td class="bind${x.ind ? "" : " empty"}"${k > 1 ? ` rowspan="${k}"` : ""}>${x.ind ? esc(x.ind).replace(/\//g, "/<wbr>") : ""}</td>`; }
+      if (hasCond && (i === 0 || its[i - 1].cond !== x.cond || its[i - 1].ind !== x.ind)){ let k = 1; while (i + k < n && its[i + k].cond === x.cond && its[i + k].ind === x.ind) k++;
+        h += `<td class="bd bcnd${cls ? " " + cls : ""}"${k > 1 ? ` rowspan="${k}"` : ""}>${x.cond ? esc(x.cond) : ""}</td>`; }
       h += L.gen.map(c => {
-        const v = x.vals[c] || "", bt = i === 0 ? extraBtns(r, HEAD[c] || "") : "";
+        if (common.includes(c)){
+          if (i > 0) return "";
+          const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
+          return `<td class="bd${RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "") ? " nw" : ""}"${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+        }
+        const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
         const tick = cls === "hit" && c === L.main && x.first ? '<span class="tick">✓</span>' : "";
-        return `<td class="bd${cls ? " " + cls : ""}${c !== L.main && (RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) ? " nw" : ""}${x.last ? "" : " in"}">${v ? `<div class="v">${tick}${esc(v)}</div>` : (i === 0 && !bt && !subs.some(y => y.vals[c]) ? '<span class="na">—</span>' : "")}${bt}</td>`;
+        return `<td class="bd${cls ? " " + cls : ""}${RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "") ? " nw" : ""}${inn}">${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
       if (i === 0) h += L.rest.map(c => {
         const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
