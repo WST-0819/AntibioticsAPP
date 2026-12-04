@@ -2101,6 +2101,8 @@ function obwCalc(v, dw){
 /* 兒科上限核對：mg/kg 換算後與「Maximum dose／上限／最大劑量」比對
    上限與劑量的單位基準不同（每劑 vs 每日）時，以頻率換算；頻率有範圍時取最保守（最多次）者 */
 const UNIT_MG = {g:1000, gm:1000, mg:1, mcg:0.001, "µg":0.001, ug:0.001};
+const UNIT_U = {mu:1e6, "million units":1e6, units:1, unit:1, u:1, iu:1};
+const unitBase = u => { u = String(u || "").toLowerCase().replace(/\s+/g, " "); return UNIT_MG[u] ? {fam:"mg", f:UNIT_MG[u]} : UNIT_U[u] ? {fam:"u", f:UNIT_U[u]} : null; };
 function freqPerDay(f){
   const ns = [];
   String(f || "").replace(/q\s*(\d+(?:\.\d+)?)\s*(?:-|–|~)?\s*(?:(\d+)\s*)?h/gi, (m, a, b) => { ns.push(24 / +a); if (b) ns.push(24 / +b); return m; });
@@ -2110,17 +2112,20 @@ function freqPerDay(f){
 }
 function pedsCap(doseLine, freq, note, dw){
   if (!dw || dw.na) return "";
-  const dm = String(doseLine).match(/(\d+(?:\.\d+)?)(?:\s*(?:[-–~～]|to\b|至)\s*(\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|gm)\s*\/\s*kg(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
+  const dm = String(doseLine).match(/(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)(?:\s*(?:[-–~～]|to\b|至)\s*(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|gm|mu|million units|units?|iu|u)\s*\/\s*kg(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
   if (!dm) return "";
-  const xm = String(note).match(/(?:max(?:imum)?(?:\s*(?:daily\s*)?dose)?|上限|最大(?:劑量)?|最高(?:劑量)?|不超過|不可超過)\s*[：:]?\s*(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|g|gm)\b(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
-  if (!xm) return "";
-  const f = UNIT_MG[dm[3].toLowerCase()], fx = UNIT_MG[xm[2].toLowerCase()];
-  if (!f || !fx) return "";
-  const hi = (dm[2] ? +dm[2] : +dm[1]) * dw.w * f;                    // mg
+  const xm = String(note).match(/(?:max\w*(?:\s*(?:daily\s*)?dose)?|上限|最大(?:劑量)?|最高(?:劑量)?|不超過|不可超過)\s*[：:]?\s*(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|gm|g|mu|million units|units?|iu|u)\b(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
+  if (!xm) return /max|上限|最大劑量|最高劑量|不可?超過/i.test(note) ? "備註有上限說明，請核對" : "";
+  const ub = unitBase(dm[3]), xb = unitBase(xm[2]);
+  if (!ub || !xb || ub.fam !== xb.fam) return "";
+  const f = ub.f, fx = xb.f;
+  const hi = (dm[2] ? +dm[2].replace(/,/g, "") : +dm[1].replace(/,/g, "")) * dw.w * f;   // mg 或 units
   const doseDay = /day|^d$|天|日/i.test(dm[4] || ""), maxDay = /day|^d$|天|日/i.test(xm[3] || "");
   const mx = parseFloat(xm[1].replace(",", "")) * fx;                 // mg
   const mxTxt = `${xm[1]} ${xm[2]}${xm[3] ? "/" + xm[3] : ""}`;
-  const fm = n => n >= 1000 && n % 100 === 0 ? (n / 1000).toLocaleString("en-US") + " g" : (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("en-US") + " mg";
+  const fm = ub.fam === "u"
+    ? n => n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString("en-US") + " MU" : Math.round(n).toLocaleString("en-US") + " units"
+    : n => n >= 1000 && n % 100 === 0 ? (n / 1000).toLocaleString("en-US") + " g" : (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("en-US") + " mg";
   const fr = freqPerDay(freq);
   if (doseDay === maxDay)
     return hi > mx ? `⚠ 超過上限 ${mxTxt}，以 ${fm(mx)}${maxDay ? "/day" : ""} 為限` : `未超過上限 ${mxTxt}`;
