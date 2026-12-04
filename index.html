@@ -1002,6 +1002,8 @@ function evalConds(nc, p){
 function isGroupHead(t, next){
   const hc = x => numConds(x).length > 0 || dialTags(x).length > 0;
   t = String(t || "").trim();
+  // 結尾是 or／and／逗號等連接詞的是「句子沒寫完」，不是標題（例：「MIC≧8 or」）
+  if (/(?:\bor|\band|\bplus|[,，、;；+＋/／]|或|及|與|且)\s*$/i.test(t)) return false;
   return !!t && !t.includes("\n") && !hc(t) && !/[:：]/.test(t) && !RE_DOSE.test(t) && !!next && hc(String(next));
 }
 /* 每一段所屬的分組標題（沒有則為空字串）；標題段本身標記 head:true */
