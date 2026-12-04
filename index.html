@@ -362,7 +362,7 @@
   .dtab tr:nth-child(even){background:transparent}
   /* 排版：同一段文字盡量不換行（只在原文換行處斷行），只有備註這類長句才換行 */
   main{max-width:1760px}
-  .btbl td.bd .v,.btbl .bsubc{white-space:pre}
+  .btbl td.bd .v,.btbl td.nwc .v,.btbl .bsubc{white-space:pre}
   .btbl td.note .v{white-space:pre-wrap;min-width:18em}
   .btbl td.bandc{white-space:nowrap}
   .dtab td{white-space:pre;word-break:normal}
@@ -2405,7 +2405,7 @@ function subTable(rows, terms, L, renalOn, keepBand){
       return drugCell(r, terms).replace('<td class="drugcell"', `<td class="drugcell"${rs}`); };
     const tail = (isFirst) => !isFirst ? "" : L.rest.map(c => {
       const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
-      return `<td${rs}${RE_NOTECOL.test(HEAD[c] || "") ? ' class="note"' : ""}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+      return `<td${rs}${RE_NOTECOL.test(HEAD[c] || "") ? ' class="note"' : isSrcCol(c) ? "" : ' class="nwc"'}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
     }).join("");
     its.forEach((x, i) => {
       if (isBand(i)){ const f = firstRow; out += `<tr class="bband">${lead()}<td class="bandc" colspan="${nGen}">${esc(x.ind)}</td>${tail(f)}</tr>`; }
