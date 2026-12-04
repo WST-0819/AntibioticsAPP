@@ -159,6 +159,9 @@
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
   .dtab tr.cband td{background:#0f766e;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;letter-spacing:.02em;border-bottom:0}
+  .concl .cmod{margin-top:12px;padding-top:10px;border-top:1px dashed color-mix(in srgb,currentColor 25%,transparent)}
+  .concl .cmodh{display:inline-block;font-size:12.5px;font-weight:800;color:#fff;background:#b45309;border-radius:6px;padding:2px 9px;margin-bottom:6px}
+  .concl .cmodh span{font-weight:600;opacity:.9;margin-left:8px}
   .wls{display:grid;grid-template-columns:minmax(0,max-content) auto;column-gap:22px;row-gap:3px;align-items:baseline}
   .wls .wl{display:contents}
   .wls .wf{font-weight:700;white-space:nowrap}
@@ -2077,6 +2080,14 @@ function conclusion(r, s){
     : s.base
     ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p))
     : `<div class="cdose">無法判定基礎劑量</div>`;
+  // ECMO、肥胖等需另外比對的族群：比中的建議也列在劑量建議框內（各自一段，標題＝族群與判定依據）
+  const modHtml = kidNoPeds ? "" : s.modifiers.map(m => {
+    const dwm = m.trait.key === "obese" ? (obeseDoseWeight(r, p) || doseWeight(r, p)) : doseWeight(r, p);
+    const body = (m.rows && m.rows.length) ? doseLines(m.rows, dwm && !dwm.na ? dwm : {na:true, w:0, tag:""})
+      : `<div class="cdose" style="white-space:pre-line">${esc(unsep(m.line || m.text || ""))}</div>`;
+    const nt = m.trait.note ? m.trait.note(p) : "";
+    return `<div class="cmod"><div class="cmodh">${esc(m.trait.label)}${nt ? `<span>${esc(nt)}</span>` : ""}</div>${body}</div>`;
+  }).join("");
 
   // 劑量與頻率整合成一行一行：「劑量 …… 頻率」（逐行對齊；頻率只有一個就每行共用）
   const inlineRows = rows => {
@@ -2170,7 +2181,7 @@ function conclusion(r, s){
     const b1 = nocol.length ? `${nocol.map(m => m.trait.label).join("、")}：此藥表中無對應族群資料。` : "";
     notes.push(`<div class="cmiss">${esc(a1)}${a1 && b1 ? " " : ""}${esc(b1)}</div>`);
   }
-  return {main:`<div class="concl${amb ? " amb" : ""}">${main}</div>` + topw.join(""),
+  return {main:`<div class="concl${amb ? " amb" : ""}">${main}${modHtml}</div>` + topw.join(""),
           side:whyTable + notes.join("")};
 }
 
