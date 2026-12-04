@@ -368,6 +368,9 @@
   .btbl td.bd.hit .v .lab{color:var(--hit-text);opacity:.75}
   .btbl td.bd.dim .v .dv{font-weight:600}
   .btbl td.bd .v.ind{padding-left:9px;border-left:2px solid var(--line)}
+  .btbl .bsubc.l1{color:var(--text);font-size:13px}
+  .btbl .bsubc.l2{padding-left:11px}
+  .btbl td.bd .v.ind2{margin-left:11px}
   .btbl td.bd.hit .v.ind{border-left-color:var(--hit-line)}
   .btbl td.note .v{white-space:pre-wrap;min-width:18em}
   .btbl td.bandc{white-space:nowrap}
@@ -2381,6 +2384,8 @@ function cards(rows, terms){
   return subTable(rows, terms, L, on && activeTraits().some(t => t.key === "renal"));
 }
 // 只有短值（Q8H、2 mg/kg）才不換行；長句照常換行，避免整欄被撐寬
+// 以感染症為第一層、年齡為第二層呈現的藥品（依成分比對）
+const IND_FIRST = /ceftaroline|zinforo/i;
 // 劑量格：「情境：劑量」→ 情境淡色、劑量加粗，讓同一條件下的細分情境一眼可分
 const fmtDose = v => String(v).split("\n").map(l => {
   const m = l.match(/^([^：:]{1,48}?)\s*[：:]\s*(\S[\s\S]*)$/);
@@ -2410,6 +2415,8 @@ function subTable(rows, terms, L, renalOn, keepBand){
       if (f && !f.includes("\n") && nf(d).endsWith(nf(f)) && nf(d) !== nf(f)){
         const re = new RegExp("\\s*" + f.split(/\s+/).map(z => z.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*") + "\\s*$", "i");
         it.vals[L.main] = d.replace(re, ""); } });
+    // 指定藥品：感染症（適應症）為第一層標題，底下再依年齡／體重分層
+    if (IND_FIRST.test(r[1] || "") || IND_FIRST.test(r[0] || "")) items.forEach(it => { it.ind1 = it.ind; it.ind = ""; });
     if (!keepBand) items.forEach(it => { if (it.ind){ it.vals[L.main] = it.ind + "：" + (it.vals[L.main] || ""); it.ind = ""; } });
     return {r, items, common:others.filter(c => !alignCols.includes(c))};
   });
@@ -2438,7 +2445,8 @@ function subTable(rows, terms, L, renalOn, keepBand){
       const m = x.m || {match:false, parsed:false};
       const cls = renalOn ? (m.match ? "hit" : (m.parsed ? "dim" : "")) : "";
       const inn = x.last ? "" : " in";
-      const showCond = x.cond && (i === 0 || its[i - 1].cond !== x.cond || its[i - 1].ind !== x.ind);
+      const indHead = !!x.ind1 && (i === 0 || its[i - 1].ind1 !== x.ind1);
+      const showCond = x.cond && (indHead || i === 0 || its[i - 1].cond !== x.cond || its[i - 1].ind !== x.ind);
       let h = lead();
       h += L.gen.map(c => {
         if (common.includes(c)){
@@ -2448,8 +2456,10 @@ function subTable(rows, terms, L, renalOn, keepBand){
         }
         const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
         const tick = "";   // 查檢表比中只以背景色標示，不打勾
-        const sub = showCond ? (c === L.main ? `<div class="bsubc">${esc(x.cond)}</div>` : `<div class="bsubc" aria-hidden="true">&nbsp;</div>`) : "";
-        const isM = c === L.main, vin = isM && x.cond ? " ind" : "";
+        const sp = `<div class="bsubc" aria-hidden="true">&nbsp;</div>`;
+        const sub = (indHead ? (c === L.main ? `<div class="bsubc l1">${esc(x.ind1)}</div>` : sp) : "") +
+          (showCond ? (c === L.main ? `<div class="bsubc${x.ind1 ? " l2" : ""}">${esc(x.cond)}</div>` : sp) : "");
+        const isM = c === L.main, vin = isM && (x.cond || x.ind1) ? " ind" + (x.ind1 && x.cond ? " ind2" : "") : "";
         return `<td class="bd${cls ? " " + cls : ""}${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v${vin}">${tick}${isM ? fmtDose(v) : esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
       h += tail(f);
