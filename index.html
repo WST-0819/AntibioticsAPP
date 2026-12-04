@@ -2088,17 +2088,16 @@ function conclusion(r, s){
     ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p))
     : `<div class="cdose">無法判定基礎劑量</div>`;
   // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
-  // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；建議只是「不需調整／維持原劑量」就不列
-  const RE_KEEP = /^(?:維持原?劑量|不[須需]調整|無須調整|no\s*(?:dose\s*)?(?:adjust|change)|minimal impact|無影響)/i;
+  // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；「維持原劑量」等也照樣列出
   const modHtml = kidNoPeds ? "" : s.modifiers.map(m => {
     const rows = (m.rows || []).filter(x => x.k !== "備註" && x.v && x.v !== "—");
     const dose = rows.find(x => /劑量/.test(x.k)) || rows[0];
     if (!dose) return "";
     const dwm = m.trait.key === "obese" ? (obeseDoseWeight(r, p) || doseWeight(r, p)) : doseWeight(r, p);
     const lines = String(unsep(dose.v)).split("\n").map(l => l.replace(/​/g, "").trim()).filter(Boolean);
-    if (!lines.length || lines.every(l => RE_KEEP.test(l))) return "";
+    if (!lines.length) return "";
     const fr = rows.find(x => x.k === "頻率"), fl = fr ? String(fr.v).split("\n").map(l => l.replace(/​/g, "").trim()).filter(Boolean) : [];
-    const html = lines.filter(l => !RE_KEEP.test(l)).map((l, i) => {
+    const html = lines.map((l, i) => {
       const c = dwm && !dwm.na ? obwCalc(l, dwm).map(t => t.replace(/^[^：]*：/, "")).join("；") : "";
       const f = fl.length === lines.length ? fl[i] : (fl.length === 1 ? fl[0] : "");
       return `<div class="cmv">${esc(l)}${c ? `<span class="cmc">→ ${esc(c)}</span>` : ""}${f ? `<span class="cmf">${esc(f)}</span>` : ""}</div>`;
