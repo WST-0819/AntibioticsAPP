@@ -159,6 +159,9 @@
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
   .dtab tr.cband td{background:#0f766e;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;letter-spacing:.02em;border-bottom:0}
+  .dtab td .cnt{font-size:12.5px;font-weight:600;opacity:.8;margin-top:2px;white-space:pre-line}
+  .dtw .cfoot{font-size:13.5px;font-weight:600;margin-top:8px;padding-top:7px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);white-space:pre-line;color:var(--hit-text)}
+  .dtw .cfoot span{font-weight:800}
   .dtab td .csub{font-size:12.5px;font-weight:700;opacity:.72;margin-bottom:1px}
   .dtab td.cdz{min-width:9em}
   .dtab th{white-space:normal !important}
@@ -1893,6 +1896,14 @@ function doseLines(rows, dw, ei){
   }
   // 保險：任何殘留的分隔字元都轉成可讀文字
   cols.forEach(c => { c.ls = c.ls.map(v => String(v).includes(SEP) ? unsep(v) : v); });
+  // 備註不分欄：逐段的備註放在該行劑量下方；共通備註放表格下方一次
+  let noteRow = null, noteFoot = "";
+  const ni = cols.findIndex(c => c.k === "備註");
+  if (ni >= 0){
+    const nc = cols.splice(ni, 1)[0];
+    if (n > 1 && nc.ls.length === n) noteRow = nc.ls.map(v => String(v || "").replace(/\u200b/g, "").trim());
+    else noteFoot = nc.ls.join("\n").replace(/\u200b/g, "").trim();
+  }
   const calcOf = v => obwCalc(v, dw).map(t => t.replace(/^[^：]*：/, "")).join("；");
   const di2 = cols.findIndex(c => /劑量/.test(c.k) && !/負荷|速效/.test(c.k));
   const dIdx = di2 >= 0 ? di2 : Math.max(0, cols.findIndex(c => /劑量/.test(c.k)));
@@ -1909,7 +1920,8 @@ function doseLines(rows, dw, ei){
     if (span(c)){ const g = grpOf(j); if (j !== starts[g]) return ""; const k = gSize(g);
       return `<td${k > 1 ? ` rowspan="${k}"` : ""}${cl(c)}>${esc(c.ls[0])}</td>`; }
     const sub = doseCol === c && condOf && condOf[j] ? `<div class="csub">${esc(condOf[j])}</div>` : "";
-    return `<td${cl(c)}>${sub}${esc(c.ls[j] || "")}</td>`;
+    const nt = noteRow && c === cols[dIdx] && noteRow[j] ? `<div class="cnt">${esc(noteRow[j])}</div>` : "";
+    return `<td${cl(c)}>${sub}${esc(c.ls[j] || "")}${nt}</td>`;
   };
   let body = "";
   for (let j = 0; j < n; j++){
@@ -1932,7 +1944,8 @@ function doseLines(rows, dw, ei){
       body += `<tr>` + cols.map((c, i) => `<td${c.calc ? ' class="wc"' : ""}>${i === dIdx ? lab : ""}${esc(vals[i])}</td>`).join("") + `</tr>`;
     }
   }
-  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>` +
+    (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + `</div>`;
 }
 
 /* ---------- 肥胖：劑量體重 ----------
