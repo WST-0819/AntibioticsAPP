@@ -721,6 +721,16 @@ function calc(){
   if (o.bsa && o.vEgfr != null && !o.egfrProxy) o.egfrAbs = o.vEgfr * o.bsa / 1.73;
   return o;
 }
+/* 衛福部 102 年「兒童及青少年生長身體質量指數（BMI）建議值」：肥胖 BMI ≧（每 0.5 歲一列，0–17.5 歲）
+   未滿 1 歲本系統只以整數歲記錄，無法對應月齡，不判定 */
+const PEDS_OBESE_BMI = {
+  M:[15.8,19.9,19.2,18.5,18.3,18.0,17.8,17.7,17.6,17.6,17.7,18.0,18.5,19.2,20.3,21.2,21.6,22.0,22.3,22.5,22.7,22.9,23.2,23.5,23.9,24.2,24.5,24.8,25.0,25.2,25.4,25.5,25.6,25.6,25.6,25.6],
+  F:[15.5,19.6,19.0,18.2,18.1,17.9,17.8,17.8,17.9,18.0,18.1,18.3,18.8,19.2,19.6,20.3,20.7,21.0,21.3,21.6,22.0,22.3,22.7,23.1,23.5,23.9,24.3,24.6,24.9,25.1,25.2,25.3,25.3,25.3,25.3,25.3]};
+function pedsObese(p){
+  if (p.age == null || p.age < 1 || p.age >= 18 || p.bmi == null) return null;
+  const t = PEDS_OBESE_BMI[p.female ? "F" : "M"], cut = t[Math.min(t.length - 1, Math.floor(p.age * 2))];
+  return p.bmi >= cut ? {cut} : null;
+}
 const r1 = n => (Math.round(n * 10) / 10).toFixed(1);
 // 未滿 2 歲改以月齡顯示，避免「0.17 歲」這種不好讀的寫法
 const ageTxt = a => a == null ? "" : a < 1 ? "未滿 1 歲" : (a < 2 ? Math.round(a * 12) + " 個月" : r1(a).replace(/\.0$/, "") + " 歲");
@@ -1546,7 +1556,10 @@ function synth(r){
   if (p.age != null && p.age < 18 && p.dial === "none"){
     const renalT = TRAITS.find(t => t.key === "renal");
     const pedsHasRenal = traitCols(TRAITS.find(t => t.key === "peds")).some(c => renalT.colRe.test(colText(c)) && cell(r[c]));
-    const hasRenalData = availOK(renalT) && traitCols(renalT).some(c => cell(r[c]));
+    // 腎功能資料可能在腎功能欄，也可能已整合進一般劑量欄（欄內寫 CrCl／eGFR 條件）
+    const Lb = basicLayout();
+    const genRenal = Lb.main != null && /crcl|egfr|clcr|\bccr\b/i.test(r[Lb.main] || "");
+    const hasRenalData = (availOK(renalT) && traitCols(renalT).some(c => cell(r[c]))) || genRenal;
     if (hasRenalData && !pedsHasRenal){
       const rv = (p.vCrCl != null || p.vEgfr != null) ? resolveTrait(r, renalT) : {kind:null};
       res.pedsRenal = {infant: p.age < 1, adjust: rv.kind === "dose",
@@ -2179,7 +2192,7 @@ function conclusion(r, s){
   const hepKid = p.age != null && p.age < 18 && hepT && availOK(hepT) && traitCols(hepT).some(c => cell(r[c]));
   if (hepKid) st2.push({t:"肝功能", use:false, note:"表內為成人資料，兒童不適用"});
   const obT2 = TRAITS.find(t => t.key === "obese");
-  if (p.age != null && p.age < 18 && obT2 && availOK(obT2) && traitCols(obT2).some(c => cell(r[c])))
+  if (pedsObese(p) && obT2 && availOK(obT2) && traitCols(obT2).some(c => cell(r[c])))
     st2.push({t:"肥胖", use:false, note:"表內為成人資料；兒童肥胖劑量調整與成人不同，不適用"});
   else if (hepT && availOK(hepT)) traitCols(hepT).forEach(c => {
     const v = cell(r[c]); if (!v) return;
@@ -2202,9 +2215,10 @@ function conclusion(r, s){
   }
   // 兒童：表內肥胖調整為成人資料；兒童肥胖定義與劑量調整不同
   const obT = TRAITS.find(t => t.key === "obese");
-  const obeseKid = p.age != null && p.age < 18 && obT && availOK(obT) && traitCols(obT).some(c => cell(r[c]));
+  const pob = pedsObese(p);
+  const obeseKid = pob && obT && availOK(obT) && traitCols(obT).some(c => cell(r[c]));
   if (!kidNoPeds && obeseKid)
-    topw.push(`<div class="cwarn">⚠ 本表肥胖劑量調整為成人資料；兒童肥胖（BMI ≥ 同齡同性別第 95 百分位）的劑量體重與調整方式與成人不同，若病童肥胖請參考UpToDate、Micromedex 確認劑量。</div>`);
+    topw.push(`<div class="cwarn">⚠ 病童 BMI ${esc(r1(p.bmi))}，達衛福部兒童肥胖標準（≧ ${esc(r1(pob.cut))}）。本表肥胖劑量調整為成人資料，兒童肥胖的劑量體重與調整方式與成人不同，請參考UpToDate、Micromedex 確認劑量。</div>`);
   const dwInfo = kidNoPeds ? null : doseWeight(r, p);
   if (dwInfo){
     const hasKg = [...((s.base && s.base.rows) || []).map(x => x.v), ...s.modifiers.filter(m => m.trait.key === "obese").map(m => m.line || m.text)]
