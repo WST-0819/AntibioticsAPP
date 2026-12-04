@@ -1712,7 +1712,7 @@ function filtered(terms){
 function segPairCell(renalRaw, freqRaw){
   return `<div class="segp">` + alignFreq(renalRaw, freqRaw).map(x => {
     const m = matchSeg(x.seg), cls = m.match ? " hit" : (m.parsed ? " dim" : "");
-    return `<div class="seg${cls}">${m.match ? '<span class="tick">✓</span>' : ""}${esc(x.seg)}</div>` +
+    return `<div class="seg${cls}">${esc(x.seg)}</div>` +
            `<div class="seg fq${cls}">${esc(x.disp)}</div>`;
   }).join("") + `</div>`;
 }
@@ -1720,7 +1720,7 @@ function segCell(text){
   const segs = splitSegs(text);
   return segs.map(s => {
     const m = matchSeg(s);
-    if (m.match) return `<div class="seg hit"><span class="tick">✓</span>${esc(s)}</div>`;
+    if (m.match) return `<div class="seg hit">${esc(s)}</div>`;
     return `<div class="seg${m.parsed ? " dim" : ""}">${esc(s)}</div>`;
   }).join("");
 }
@@ -2422,7 +2422,7 @@ function subTable(rows, terms, L, renalOn, keepBand){
           return `<td class="bd${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${k > 1 ? ` rowspan="${k}"` : ""}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
         }
         const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
-        const tick = cls === "hit" && c === L.main && (x.first || showCond) ? '<span class="tick">✓</span>' : "";
+        const tick = "";   // 查檢表比中只以背景色標示，不打勾
         const sub = c === L.main && showCond ? `<div class="bsubc">${esc(x.cond)}</div>` : "";
         return `<td class="bd${cls ? " " + cls : ""}${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
