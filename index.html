@@ -751,8 +751,8 @@ const TRAITS = [
 
   {key:"renal", label:"腎功能", fam:"renal", base:true, basePri:3, kind:"cond",
    active:p => p.dial === "none" && (p.vCrCl != null || p.vEgfr != null) && !(p.age != null && p.age < 18),   /* 成人資料，兒童不採用 */
-   note:p => [p.vCrCl != null ? "CrCl " + r1(p.vCrCl) : "",
-              p.vEgfr != null ? "eGFR " + r1(p.vEgfr) : ""].filter(Boolean).join("／"),
+   note:p => [p.vCrCl != null ? "CrCl " + Math.round(p.vCrCl) : "",
+              p.vEgfr != null ? "eGFR " + Math.round(p.vEgfr) : ""].filter(Boolean).join("／"),
    colRe:/腎功能|renal|crcl|egfr|ccr|腎臟功能|腎功能調整/i},
 
   {key:"obese", label:"肥胖", kind:"plain",
@@ -982,8 +982,10 @@ function dialTags(seg){
   const t = []; DIALPAT.forEach(d => { if (d.re.test(seg)) t.push(d.tag); }); return t;
 }
 
+// 腎功能條件判定：CrCl／eGFR 先四捨五入至整數（例：30.5 → 31）
+const rnd = v => v == null ? null : Math.round(v);
 function valOf(key, p){
-  return key === "crcl" ? p.vCrCl : key === "egfr" ? p.vEgfr
+  return key === "crcl" ? rnd(p.vCrCl) : key === "egfr" ? rnd(p.vEgfr)
        : key === "bmi" ? p.bmi : key === "wt" ? p.wt : key === "age" ? p.age : null;
 }
 function hold(c, v){
