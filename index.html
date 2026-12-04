@@ -1000,7 +1000,9 @@ function segGroups(segs){
   });
 }
 function splitSegs(text){
-  const lines = String(text || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  const rawL = String(text || "").split(/\r?\n/).filter(x => x.trim());
+  const lines = rawL.map(x => x.trim());
+  const ind = rawL.map(x => (x.match(/^[ \t\u3000]*/)[0] || "").replace(/\t/g, "  ").replace(/\u3000/g, "  ").length);
   const hasCond = t => numConds(t).length > 0 || dialTags(t).length > 0;
   // 尾端懸空的連接詞代表下一行是同一句的延續
   const DANGLE = /(?:\bor\b|\band\b|\bplus\b|[,，、;；+＋/／:：]|或|及|與|且)\s*$/i;
@@ -1011,15 +1013,24 @@ function splitSegs(text){
   const flush = () => { if (cur.length){ merged.push(cur.join("\n")); cur.length = 0; } };
   // 只有冒號結尾、本身不含劑量的「標題行」會另起一段
   const isHeader = t => /[:：]\s*$/.test(t) && !RE_DOSE.test(t);
+  let curInd = 0;
+  // 「條件：劑量」已完整的一段後面，同層縮排的「名稱：劑量」（如 Infants and children：400 mg/kg/day）是另一項，不是續行
+  const fullLine = t => hasCond(t) && /[:：]\s*\S/.test(t) && RE_DOSE.test(t);
+  const itemLine = t => !hasCond(t) && /^[^:：]+[:：]\s*\S/.test(t) && RE_DOSE.test(t) &&
+                        !/^\s*(?:上限|最大|最高|max|maximum|備註|註|note|ps)/i.test(t);
   lines.forEach((ln, i) => {
     // 分組標題（如 GNB、GPC synergy）：自成一段，後面帶條件的各段都歸在它底下
     if (isGroupHead(ln, lines[i + 1])){ flush(); merged.push(ln); return; }
+    if (cur.length && itemLine(ln) && fullLine(cur[0]) && ind[i] <= curInd && !DANGLE.test(cur[cur.length - 1])){
+      flush(); cur.push(ln); curInd = ind[i]; return;
+    }
     const last = cur.length ? cur[cur.length - 1] : "";
     if (cur.length){
       if (isHeader(ln)) flush();                    // 新標題 → 新的一段
       else if (DANGLE.test(last)) { }               // 前一行懸空 → 續行
       else if (hasCond(ln)) flush();                // 這一行自成條件 → 新的一段
     }
+    if (!cur.length) curInd = ind[i];
     cur.push(ln);
   });
   flush();
@@ -1149,8 +1160,10 @@ function findingsFor(r, t){
     segs.forEach(x => { x.uncond = !x.m.parsed; });
     // 分組標題（GNB、GPC synergy…）不單獨成為劑量，冠在其下比中段落前
     const grp = segGroups(segs.map(x => x.s));
+    // 同一分組標題底下比中兩段以上才保留條件文字（各組分開計算）
+    const nIn = lb => segs.filter((x, i) => x.m.match && grp[i].label === lb).length;
     let hits = segs.map((x, i) => ({x, g:grp[i]})).filter(({x, g}) => !g.head && (x.m.match || x.uncond))
-      .map(({x, g}) => g.label && x.m.match ? g.label + "：" + doseOf(x.s) : x.s);
+      .map(({x, g}) => g.label && x.m.match ? g.label + "｜" + (nIn(g.label) > 1 ? x.s : doseOf(x.s)) : (g.label && x.uncond ? g.label + "｜" + x.s : x.s));
     let whole = false;
     // 非條件式族群欄（例：標題就叫「肥胖劑量」）且內文沒有可判讀條件 → 整欄視為適用
     if (!hits.length && !anyParsed && t.kind === "plain"){ hits = [val]; whole = true; }
@@ -1180,7 +1193,8 @@ function baseDoseCols(r){
     if (sel.length){
       // 比中的段落＋無條件段落；分組標題不單獨列出，而是冠在其下每段劑量前（GNB：…）
       const use = al.filter(x => !x.g.head && (x.m.match || !x.m.parsed));
-      mc.val = use.map(x => (x.g.label ? x.g.label + "：" : "") + doseOf(x.seg)).join("\n");
+      const nM = lb => use.filter(x => x.m.match && x.g.label === lb).length;
+      mc.val = use.map(x => (x.g.label ? x.g.label + "｜" : "") + (x.m.match && nM(x.g.label) > 1 ? x.seg : doseOf(x.seg))).join("\n");
       out.filter(x => x !== mc && !freqOwnCond(x.val)).forEach(x => {
         const ax = alignFreq(r[mc.col], r[x.col]);
         x.val = al.map((y, i) => use.includes(y) ? ax[i].freq : "").filter(Boolean).join("\n");
