@@ -1880,7 +1880,14 @@ function doseLines(rows, dw, ei){
     if (parts.some(p => p[0])) lead.push({k:"適應症", ls:parts.map(p => p[0]), lead:"ind"});
     if (parts.some(p => p[1])) lead.push({k:"條件", ls:parts.map(p => p[1]), lead:"cnd"});
     cols.unshift(...lead);
+    // 其他欄（頻率等）若也帶了條件：與劑量那行相同就只留值，不同才把條件寫在值前面
+    cols.forEach(c => { if (c === sc || c.lead) return;
+      c.ls = c.ls.map((cellv, j) => String(cellv).split("\n").map(l => { if (!l.includes(SEP)) return l;
+        const q = l.split(SEP), same = (q[1] || "") === (parts[j] ? parts[j][1] : "") && (q[0] || "") === (parts[j] ? parts[j][0] : "");
+        return same || !(q[0] || q[1]) ? q[2] : [q[0], q[1]].filter(Boolean).join("・") + "：" + q[2]; }).join("\n")); });
   }
+  // 保險：任何殘留的分隔字元都轉成可讀文字
+  cols.forEach(c => { c.ls = c.ls.map(v => String(v).includes(SEP) ? unsep(v) : v); });
   const calcOf = v => obwCalc(v, dw).map(t => t.replace(/^[^：]*：/, "")).join("；");
   const di2 = cols.findIndex(c => !c.lead && /劑量/.test(c.k) && !/負荷|速效/.test(c.k));
   const dIdx = di2 >= 0 ? di2 : Math.max(0, cols.findIndex(c => !c.lead && /劑量/.test(c.k)));
