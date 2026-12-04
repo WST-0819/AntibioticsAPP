@@ -158,12 +158,12 @@
   .seg.dim{color:var(--muted)}
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
-  .dtab td.cind{font-size:13px;font-weight:800;background:color-mix(in srgb,var(--hit-line) 18%,transparent);padding:7px 10px;border-right:2px solid var(--hit-line);min-width:6em;max-width:11em}
-  .dtab td.ccnd{font-size:13px;font-weight:700;opacity:.85;padding-left:10px;padding-right:18px;min-width:6em;max-width:13em}
+  .dtab tr.cband td{background:#0f766e;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;letter-spacing:.02em;border-bottom:0}
+  .dtab td .csub{font-size:12.5px;font-weight:700;opacity:.72;margin-bottom:1px}
   .dtab td.cdz{min-width:9em}
-  .dtab td.cind,.dtab td.ccnd{word-break:normal;overflow-wrap:normal;min-width:8em}
+  .dtab th{white-space:normal !important}
+  .dtab td.wc{min-width:6em}
   .dtab td.cnote{min-width:9em;word-break:normal;overflow-wrap:break-word;font-size:14px}
-  .dtab.lead td,.dtab.lead th{padding-right:16px}
   .dtab th{white-space:normal !important}
   .dtab td.wc{min-width:6em}
   .btbl tbody tr{background:transparent}
@@ -176,10 +176,9 @@
   .btbl tbody tr:last-child td.bd{padding-bottom:9px}
   .btbl td.bd.hit{background:var(--hit);color:var(--hit-text);font-weight:600}
   .btbl td.bd.dim{color:var(--muted)}
-  .btbl td.bind{font-size:12.5px;font-weight:700;color:var(--accent,#0f766e);background:color-mix(in srgb,var(--hit-line,#2bb38a) 12%,transparent);border-right:2px solid color-mix(in srgb,var(--hit-line,#2bb38a) 55%,transparent);min-width:7em;max-width:11em;word-break:normal;vertical-align:top;padding:9px 10px}
-  .btbl td.bind.empty{background:transparent;border-right-color:transparent}
-  .btbl td.bcnd{font-size:12.5px;color:var(--muted);min-width:6em;max-width:12em;word-break:normal}
-  .btbl td.bcnd.hit{color:var(--hit-text)}
+  .btbl td.bandc{background:#0f766e;color:#fff;font-size:12.5px;font-weight:700;padding:4px 10px;letter-spacing:.02em}
+  .btbl .bsubc{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:1px}
+  .btbl td.hit .bsubc{color:var(--hit-text);opacity:.8}
   .btbl td.bd .tick{font-weight:800;margin-right:4px}
   .segp{display:grid;grid-template-columns:minmax(0,1fr) auto}
   .segp .seg{padding-right:10px}
@@ -1874,19 +1873,20 @@ function doseLines(rows, dw, ei){
   const multi = cols.filter(c => c.ls.length > 1).map(c => c.ls.length);
   const n = multi.length && multi.every(m => m === multi[0]) ? multi[0] : 1;
   if (n === 1) cols.forEach(c => { if (!c.keep || c.ls.length > 1) c.ls = [c.ls.join("\n")]; });
-  // C 版面：劑量行帶有「適應症｜條件」時拆成前兩欄（沒有內容的欄不顯示）
+  // 劑量行帶有「適應症｜條件」時拆開（A 版面）
+  let indOf = null, condOf = null, doseCol = null;
   const sc = cols.find(c => c.ls.some(l => l.includes(SEP)));
   if (sc){
     // 每格可能含多行（行數對不上而合併成一格時），逐行拆再合回
     const parts = sc.ls.map(cellv => { const ps = String(cellv).split("\n").map(l => l.includes(SEP) ? l.split(SEP) : ["", "", l]);
       return [0, 1, 2].map(i => ps.map(p => p[i]).filter((v, q, a) => i === 2 || v).join("\n")); });
     sc.ls = parts.map(p => p[2]);
-    const lead = [];
-    if (parts.some(p => p[0])) lead.push({k:"適應症", ls:parts.map(p => p[0]), lead:"ind"});
-    if (parts.some(p => p[1])) lead.push({k:"條件", ls:parts.map(p => p[1]), lead:"cnd"});
-    cols.unshift(...lead);
+    // 適應症＝同款色帶（換適應症時插一列）；條件＝劑量上方小字（同條件連續多行只寫一次）
+    indOf = parts.map(p => p[0]);
+    condOf = parts.map((p, j) => (j > 0 && parts[j - 1][1] === p[1] && parts[j - 1][0] === p[0]) ? "" : p[1]);
+    doseCol = sc;
     // 其他欄（頻率等）若也帶了條件：與劑量那行相同就只留值，不同才把條件寫在值前面
-    cols.forEach(c => { if (c === sc || c.lead) return;
+    cols.forEach(c => { if (c === sc) return;
       c.ls = c.ls.map((cellv, j) => String(cellv).split("\n").map(l => { if (!l.includes(SEP)) return l;
         const q = l.split(SEP), same = (q[1] || "") === (parts[j] ? parts[j][1] : "") && (q[0] || "") === (parts[j] ? parts[j][0] : "");
         return same || !(q[0] || q[1]) ? q[2] : [q[0], q[1]].filter(Boolean).join("・") + "：" + q[2]; }).join("\n")); });
@@ -1894,25 +1894,28 @@ function doseLines(rows, dw, ei){
   // 保險：任何殘留的分隔字元都轉成可讀文字
   cols.forEach(c => { c.ls = c.ls.map(v => String(v).includes(SEP) ? unsep(v) : v); });
   const calcOf = v => obwCalc(v, dw).map(t => t.replace(/^[^：]*：/, "")).join("；");
-  const di2 = cols.findIndex(c => !c.lead && /劑量/.test(c.k) && !/負荷|速效/.test(c.k));
-  const dIdx = di2 >= 0 ? di2 : Math.max(0, cols.findIndex(c => !c.lead && /劑量/.test(c.k)));
+  const di2 = cols.findIndex(c => /劑量/.test(c.k) && !/負荷|速效/.test(c.k));
+  const dIdx = di2 >= 0 ? di2 : Math.max(0, cols.findIndex(c => /劑量/.test(c.k)));
   const cs = cols[dIdx].ls.map(calcOf);
   if (cs.some(Boolean)) cols.splice(dIdx + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
   const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) && c.ls.every(v => String(v).split("\n").every(l => l.trim().length <= 18)) ? "nwr" : "", c === cols[dIdx] ? "cdz" : "", c.k === "備註" ? "cnote" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
-  // 適應症／條件欄：連續相同的格子合併
-  const runLen = (c, j) => { let k = 1; while (j + k < n && c.ls[j + k] === c.ls[j]) k++; return k; };
+  // 色帶：適應症改變時插一整列；整欄只有一格的值（共通頻率、備註）在每個適應症區段內跨列
+  const isBand = j => !!(indOf && indOf[j] && (j === 0 || indOf[j] !== indOf[j - 1]));
+  const starts = [0]; for (let j = 1; j < n; j++) if (isBand(j)) starts.push(j);
+  const grpOf = j => { let g = 0; while (g + 1 < starts.length && starts[g + 1] <= j) g++; return g; };
+  const gSize = g => (g + 1 < starts.length ? starts[g + 1] : n) - starts[g];
+  const span = c => c.ls.length === 1 && n > 1;
   const td = (c, j) => {
-    if (c.lead){
-      if (j > 0 && c.ls[j - 1] === c.ls[j]) return "";
-      const k = runLen(c, j);
-      return `<td class="${c.lead === "ind" ? "cind" : "ccnd"}"${k > 1 ? ` rowspan="${k}"` : ""}>${esc((c.ls[j] || "").replace(/\u200b/g, "")).replace(/\//g, "/<wbr>") || "—"}</td>`;
-    }
-    return (c.ls.length === 1 && n > 1)
-      ? (j === 0 ? `<td rowspan="${n}"${cl(c)}>${esc(c.ls[0])}</td>` : "")
-      : `<td${cl(c)}>${esc(c.ls[j] || "")}</td>`;
+    if (span(c)){ const g = grpOf(j); if (j !== starts[g]) return ""; const k = gSize(g);
+      return `<td${k > 1 ? ` rowspan="${k}"` : ""}${cl(c)}>${esc(c.ls[0])}</td>`; }
+    const sub = doseCol === c && condOf && condOf[j] ? `<div class="csub">${esc(condOf[j])}</div>` : "";
+    return `<td${cl(c)}>${sub}${esc(c.ls[j] || "")}</td>`;
   };
   let body = "";
-  for (let j = 0; j < n; j++) body += `<tr>${cols.map(c => td(c, j)).join("")}</tr>`;
+  for (let j = 0; j < n; j++){
+    if (isBand(j)) body += `<tr class="cband"><td colspan="${cols.length}">${esc(indOf[j])}</td></tr>`;
+    body += `<tr>${cols.map(c => td(c, j)).join("")}</tr>`;
+  }
   // 延長輸注（資料表的 (Extended infusion) 列）：同表最後一列，欄位對齊、樣式與上方一致
   if (ei){
     const lab = `<span class="eil">延長輸注${ei.adj ? "（依" + esc(ei.adj) + "）" : ""}：</span>`;
@@ -1929,7 +1932,7 @@ function doseLines(rows, dw, ei){
       body += `<tr>` + cols.map((c, i) => `<td${c.calc ? ' class="wc"' : ""}>${i === dIdx ? lab : ""}${esc(vals[i])}</td>`).join("") + `</tr>`;
     }
   }
-  return `<div class="dtw"><table class="dtab${cols.some(c => c.lead) ? " lead" : ""}"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 /* ---------- 肥胖：劑量體重 ----------
@@ -2276,37 +2279,48 @@ function subTable(rows, terms, L, renalOn){
     }
     return {r, items, common:others.filter(c => !alignCols.includes(c))};
   });
-  const hasInd = per.some(p => p.items.some(i => i.ind)), hasCond = per.some(p => p.items.some(i => i.cond));
-  const th = (hasInd ? "<th>適應症</th>" : "") + (hasCond ? "<th>條件</th>" : "") + [...L.gen, ...L.rest].map(c => `<th>${esc(HEAD[c])}</th>`).join("");
-  const run = (arr, i, key) => { let k = 1; while (i + k < arr.length && arr[i + k][key] === arr[i][key]) k++; return k; };
+  // A 版面：適應症＝同款色帶列；條件＝劑量上方小字
+  const th = [...L.gen, ...L.rest].map(c => `<th>${esc(HEAD[c])}</th>`).join("");
+  const nGen = L.gen.length;
   const body = per.map(({r, items, common}) => {
     const its = items.length ? items : [{ind:"", cond:"", vals:{}, m:null, first:true, last:true}];
-    const n = its.length, rs = n > 1 ? ` rowspan="${n}"` : "";
-    return `<tbody>` + its.map((x, i) => {
+    const n = its.length;
+    const isBand = j => !!(its[j].ind && (j === 0 || its[j].ind !== its[j - 1].ind));
+    const starts = [0]; for (let j = 1; j < n; j++) if (isBand(j)) starts.push(j);
+    const nb = its.filter((x, j) => isBand(j)).length, total = n + nb;
+    const rs = total > 1 ? ` rowspan="${total}"` : "";
+    const grpOf = j => { let g = 0; while (g + 1 < starts.length && starts[g + 1] <= j) g++; return g; };
+    const gSize = g => (g + 1 < starts.length ? starts[g + 1] : n) - starts[g];
+    let out = "", firstRow = true;
+    const lead = () => { if (!firstRow) return ""; firstRow = false;
+      return drugCell(r, terms).replace('<td class="drugcell"', `<td class="drugcell"${rs}`); };
+    const tail = (isFirst) => !isFirst ? "" : L.rest.map(c => {
+      const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
+      return `<td${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+    }).join("");
+    its.forEach((x, i) => {
+      if (isBand(i)){ const f = firstRow; out += `<tr class="bband">${lead()}<td class="bandc" colspan="${nGen}">${esc(x.ind)}</td>${tail(f)}</tr>`; }
+      const f = firstRow;
       const m = x.m || {match:false, parsed:false};
       const cls = renalOn ? (m.match ? "hit" : (m.parsed ? "dim" : "")) : "";
       const inn = x.last ? "" : " in";
-      let h = i === 0 ? drugCell(r, terms).replace('<td class="drugcell"', `<td class="drugcell"${rs}`) : "";
-      if (hasInd && (i === 0 || its[i - 1].ind !== x.ind)){ const k = run(its, i, "ind");
-        h += `<td class="bind${x.ind ? "" : " empty"}"${k > 1 ? ` rowspan="${k}"` : ""}>${x.ind ? esc(x.ind).replace(/\//g, "/<wbr>") : ""}</td>`; }
-      if (hasCond && (i === 0 || its[i - 1].cond !== x.cond || its[i - 1].ind !== x.ind)){ let k = 1; while (i + k < n && its[i + k].cond === x.cond && its[i + k].ind === x.ind) k++;
-        h += `<td class="bd bcnd${cls ? " " + cls : ""}"${k > 1 ? ` rowspan="${k}"` : ""}>${x.cond ? esc(x.cond) : ""}</td>`; }
+      const showCond = x.cond && (i === 0 || its[i - 1].cond !== x.cond || its[i - 1].ind !== x.ind);
+      let h = lead();
       h += L.gen.map(c => {
         if (common.includes(c)){
-          if (i > 0) return "";
-          const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
-          return `<td class="bd${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+          const g = grpOf(i); if (i !== starts[g]) return "";
+          const k = gSize(g), v = cell(r[c]), bt = i === 0 ? extraBtns(r, HEAD[c] || "") : "";
+          return `<td class="bd${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${k > 1 ? ` rowspan="${k}"` : ""}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
         }
         const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
-        const tick = cls === "hit" && c === L.main && x.first ? '<span class="tick">✓</span>' : "";
-        return `<td class="bd${cls ? " " + cls : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
+        const tick = cls === "hit" && c === L.main && (x.first || showCond) ? '<span class="tick">✓</span>' : "";
+        const sub = c === L.main && showCond ? `<div class="bsubc">${esc(x.cond)}</div>` : "";
+        return `<td class="bd${cls ? " " + cls : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v">${tick}${esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
-      if (i === 0) h += L.rest.map(c => {
-        const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
-        return `<td${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
-      }).join("");
-      return `<tr${i < n - 1 && x.last ? ' class="bsub"' : ""}>${h}</tr>`;
-    }).join("") + `</tbody>`;
+      h += tail(f);
+      out += `<tr${i < n - 1 && x.last ? ' class="bsub"' : ""}>${h}</tr>`;
+    });
+    return `<tbody>${out}</tbody>`;
   }).join("");
   return `<div class="tblwrap"><table class="btbl"><thead><tr><th>藥品 / 成分</th>${th}</tr></thead>${body}</table></div>`;
 }
