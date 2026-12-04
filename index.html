@@ -159,9 +159,13 @@
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
   .dtab tr.cband td{background:#0f766e;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;letter-spacing:.02em;border-bottom:0}
-  .concl .cmods{margin-top:10px;padding-top:9px;border-top:1px solid color-mix(in srgb,currentColor 15%,transparent);display:grid;row-gap:6px}
-  .concl .cmrow{display:grid;grid-template-columns:4.5em 1fr;column-gap:12px;align-items:baseline}
-  .concl .cml{font-size:13px;font-weight:800;opacity:.75}
+  /* 族群建議放在劑量表右側；空間不夠時自動換到下方 */
+  .concl .cwrap{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:flex-start}
+  .concl .cwrap > .cmain{flex:0 1 auto;min-width:0;max-width:100%}
+  .concl .cmods{flex:1 1 280px;display:grid;row-gap:8px;align-content:start;padding:2px 0 2px 22px;border-left:2px solid color-mix(in srgb,currentColor 18%,transparent)}
+  .concl .cmrow{display:flex;gap:6px;align-items:baseline}
+  .concl .cml{flex:none;font-size:14.5px;font-weight:800;white-space:nowrap}
+  .concl .cml::after{content:"："}
   .concl .cmv{font-size:14.5px;font-weight:700;line-height:1.45}
   .concl .cmc{font-weight:600;opacity:.75;margin-left:10px}
   .concl .cmf{font-weight:800;margin-left:14px}
@@ -2195,7 +2199,7 @@ function conclusion(r, s){
     const b1 = nocol.length ? `${nocol.map(m => m.trait.label).join("、")}：此藥表中無對應族群資料。` : "";
     notes.push(`<div class="cmiss">${esc(a1)}${a1 && b1 ? " " : ""}${esc(b1)}</div>`);
   }
-  return {main:`<div class="concl${amb ? " amb" : ""}">${main}${modBlock}</div>` + topw.join(""),
+  return {main:`<div class="concl${amb ? " amb" : ""}">${modBlock ? `<div class="cwrap"><div class="cmain">${main}</div>${modBlock}</div>` : main}</div>` + topw.join(""),
           side:whyTable + notes.join("")};
 }
 
