@@ -411,7 +411,7 @@
     </div>
     <div class="ptbody">
       <div class="ptgrid">
-        <div class="ptf"><label>年齡 (歲)</label><input id="p_age" type="number" inputmode="decimal" step="0.01" min="0" max="120" placeholder="未滿1歲用小數 0.25"></div>
+        <div class="ptf"><label>年齡 (歲)</label><input id="p_age" type="number" inputmode="decimal" step="0.01" min="0" max="120" placeholder="未滿1歲：0.25；月齡不明填 0"></div>
         <div class="ptf"><label>性別</label><select id="p_sex"><option value="M">男</option><option value="F">女</option></select></div>
         <div class="ptf"><label>身高 (cm)</label><input id="p_ht" type="number" inputmode="decimal" min="0"></div>
         <div class="ptf"><label>體重 (kg)</label><input id="p_wt" type="number" inputmode="decimal" min="0"></div>
@@ -680,7 +680,7 @@ function calc(){
 }
 const r1 = n => (Math.round(n * 10) / 10).toFixed(1);
 // 未滿 2 歲改以月齡顯示，避免「0.17 歲」這種不好讀的寫法
-const ageTxt = a => a == null ? "" : a * 12 < 1 ? "未滿 1 個月" : (a < 2 ? Math.round(a * 12) + " 個月" : r1(a).replace(/\.0$/, "") + " 歲");
+const ageTxt = a => a == null ? "" : a === 0 ? "未滿 1 歲" : (a < 2 ? Math.round(a * 12) + " 個月" : r1(a).replace(/\.0$/, "") + " 歲");
 
 /* =========================================================
    特性（traits）定義
@@ -958,6 +958,16 @@ function matchSeg(seg){
   if (dt.length && !nc.length) return {match:false, parsed:true, unknown:[]};
   return evalConds(nc, p);
 }
+function infantOverlap(cs){
+  let lo = 0, hi = 1, loX = false;            // 嬰兒年齡區間 [0, 1)
+  cs.forEach(c => {
+    if (c.t === "range"){ if (c.a > lo || (c.a === lo && c.lx)){ lo = c.a; loX = !!c.lx; } hi = Math.min(hi, c.b); }
+    else if (c.t === "<" || c.t === "≤") hi = Math.min(hi, c.a);
+    else if (c.t === ">"){ if (c.a >= lo){ lo = c.a; loX = true; } }
+    else if (c.t === "≥"){ if (c.a > lo){ lo = c.a; loX = false; } }
+  });
+  return lo < hi;
+}
 function evalConds(nc, p){
   const byVar = {};
   nc.forEach(c => { (byVar[c.v] = byVar[c.v] || []).push(c); });
@@ -967,6 +977,8 @@ function evalConds(nc, p){
     const v = valOf(k, p);
     if (v == null){ unknown.push(k); return; }
     any = true;
+    // 年齡填 0＝未滿 1 歲、月齡不明：該段年齡條件只要與 [0, 1) 歲有交集就算符合（<1 歲的建議全部列出）
+    if (k === "age" && v === 0){ if (!infantOverlap(byVar[k])) ok = false; return; }
     // 同一段裡同一個變數的多個條件是交集（例："≥3 months and <2 years"），不是聯集
     if (!byVar[k].every(c => hold(c, v))) ok = false;
   });
@@ -1242,7 +1254,9 @@ function resolveTrait(r, t){
     let val;
     if (f.anyParsed){
       if (!f.hits.length){ missedCols.push(f); return; }
-      val = f.hits.map(doseOf).join("\n");
+      // 同一欄比中兩段以上有條件的條文（例：年齡填 0 時 <3 mon、≥3 mon 都列出）→ 保留條件，才分得出是哪一段
+      const multi = f.segs && f.segs.filter(x => x.m && x.m.match).length > 1;
+      val = f.hits.map(h => multi && matchSeg(h).parsed ? h : doseOf(h)).join("\n");
       // 頻率／速效這類欄位的條文要冠上欄名才看得懂；腎功能欄的條文本身已含條件，不重複
       const pre = RE_MAIN.test(f.head) ? "" : f.head + "：";
       f.hits.forEach(h => segs.push({seg:pre + h, src:f.src, head:f.head}));
