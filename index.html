@@ -1162,7 +1162,10 @@ function segCtx(raw){
     if (blank) stack = [];
     const colonEnd = /[:：]\s*$/.test(t);
     const labelHead = single && !hc(t) && !RE_DOSE.test(t) && (colonEnd || isGroupHead(t, al[k + 1] && al[k + 1].seg));
-    const condHead  = single && hc(t) && colonEnd && !/[:：].*\S.*[:：]\s*$/.test(t);
+    // 條件標題：只有條件、沒有劑量的單行，且以冒號結尾，或下一行縮排更深（不寫冒號、靠縮排分層）
+    const nextInd = al[k + 1] ? indOf(al[k + 1].start) : -1;
+    const noDose = !/[:：]\s*\S/.test(t);
+    const condHead  = single && hc(t) && noDose && (colonEnd || nextInd > myInd);
     if (labelHead){ stack = [{k, ind:myInd, cond:false}]; return {seg:t, head:true, heads:[], k}; }
     // 條件標題的範圍：縮排比它深的行都在底下；同層縮排時，只要這行判斷的是「不同變數」（年齡標題底下的體重行）也算底下，
     // 同一個變數（下一個年齡區間）就是平行的下一項，結束該標題
