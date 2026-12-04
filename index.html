@@ -1372,10 +1372,8 @@ function doseRows(parts){
   if (notes.length === 1 && notes[0].lines && notes[0].lines.length === hl.length)
     return [...main, {k:"備註", v:notes[0].lines.join("\n"), ls:notes[0].lines.slice(), src:notes[0].src}];
   const raw = notes.map(x => x.v).join("\n");
-  // 劑量或備註有多行 → 獨立一欄跨列顯示，保留原始換行；兩者都只有一行才併入括號
-  if (hl.length > 1 || raw.includes("\n")) return [...main, {k:"備註", v:raw, block:true, src:notes[0].src}];
-  host.v = host.v + "（" + raw + "）";
-  return main;
+  // 備註一律另外放（個人化建議中顯示在劑量表下方），不再併入劑量括號
+  return [...main, {k:"備註", v:raw, block:true, src:notes[0].src}];
 }
 // 表格列壓成一行純文字（供分類判斷與警告句使用）
 const rowsText = rows => rows.filter(x => x.k !== "備註").map(x => x.v).join("　");
