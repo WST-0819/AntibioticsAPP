@@ -1440,7 +1440,7 @@ function tplMigrate(text){
   return t;
 }
 /* ---------- 各頁系統預設模板（單位由項目自動帶出，模板內不寫單位） ---------- */
-const PT_LINE1=`1.{年齡} {性別}, Ht {身高}, BW {體重} (BMI {BMI}), admitted due to ${BL}
+const PT_LINE1=`1.{年齡} {性別}, Ht {身高}, BW {體重} (BMI {BMI}), admitted due to (indication)
 2.{檢驗日期} SCr {SCr}, CrCl {CrCl}`;
 const PAGE_TPL={
 init:`Impression & Assessment
@@ -1472,7 +1472,7 @@ Suggestion
 1.{建議方案}; estimated peak {預估Peak}, trough {預估Trough}, AUC₂₄ {預估AUC}
 2.Follow trough at {抽血時間}.`,
 kid_init:`Impression & Assessment
-1.{年齡} {性別}, Ht {身高}, BW {體重}, admitted due to ${BL}
+1.{年齡} {性別}, Ht {身高}, BW {體重}, admitted due to (indication)
 2.{檢驗日期} SCr {SCr}, Ccr (Schwartz) {Ccr(Schwartz)}
 3.Target：trough {目標Trough}.
 
@@ -1480,7 +1480,7 @@ Suggestion
 1.{建議方案}
 2.Follow trough before the 5th dose at {抽血時間}.`,
 kid_adj:`Impression & Assessment
-1.{年齡} {性別}, Ht {身高}, BW {體重}, admitted due to ${BL}
+1.{年齡} {性別}, Ht {身高}, BW {體重}, admitted due to (indication)
 2.{檢驗日期} SCr {SCr}
 3.Vancomycin {目前劑量} IVD {目前間隔}, trough {目前濃度}
 4.Target：trough {目標Trough}.
@@ -1489,14 +1489,14 @@ Suggestion
 1.{建議方案}
 2.Follow trough at {抽血時間}.`,
 hd_init:`Impression & Assessment
-1.{年齡}, Ht {身高}, BW {體重}, on hemodialysis, admitted due to ${BL}
+1.{年齡}, Ht {身高}, BW {體重}, on hemodialysis, admitted due to (indication)
 2.Target：pre-dialysis trough {目標Trough}.
 
 Suggestion
 1.{建議方案}
 2.Follow pre-dialysis trough after 2–3 maintenance doses at {抽血時間}.`,
 hd_adj:`Impression & Assessment
-1.{年齡}, Ht {身高}, BW {體重}, on hemodialysis, admitted due to ${BL}
+1.{年齡}, Ht {身高}, BW {體重}, on hemodialysis, admitted due to (indication)
 2.Vancomycin {目前劑量} IVD post-HD TIW, pre-dialysis trough {目前濃度} ({檢驗日期})
 3.Target：pre-dialysis trough {目標Trough}.
 
