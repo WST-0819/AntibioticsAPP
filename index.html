@@ -159,6 +159,10 @@
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
   .dtab tr.cband td{background:#0f766e;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;letter-spacing:.02em;border-bottom:0}
+  .wls{display:grid;grid-template-columns:minmax(0,max-content) auto;column-gap:22px;row-gap:3px;align-items:baseline}
+  .wls .wl{display:contents}
+  .wls .wf{font-weight:700;white-space:nowrap}
+  .wls .wn{grid-column:1/-1;margin-top:3px;opacity:.85;white-space:pre-line}
   .dtab td .cnt{font-size:12.5px;font-weight:600;opacity:.8;margin-top:2px;white-space:pre-line}
   .dtw .cfoot{font-size:13.5px;font-weight:600;margin-top:8px;padding-top:7px;border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);white-space:pre-line;color:var(--hit-text)}
   .dtw .cfoot span{font-weight:800}
@@ -2074,11 +2078,29 @@ function conclusion(r, s){
     ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p))
     : `<div class="cdose">無法判定基礎劑量</div>`;
 
+  // 劑量與頻率整合成一行一行：「劑量 …… 頻率」（逐行對齊；頻率只有一個就每行共用）
+  const inlineRows = rows => {
+    rows = (rows || []).filter(x => x.v && x.v !== "—");
+    const ls = v => String(v || "").split("\n").map(l => l.replace(/\u200b/g, "").trim());
+    const dec = l => { if (!l.includes(SEP)) return l; const q = l.split(SEP); return (q[0] ? q[0] + "｜" : "") + (q[1] ? q[1] + "：" : "") + q[2]; };
+    const dose = rows.find(x => /建議劑量|維持劑量/.test(x.k)) || rows.find(x => /劑量/.test(x.k) && !/負荷|速效/.test(x.k));
+    const freq = rows.find(x => x.k === "頻率"), load = rows.find(x => /負荷|速效/.test(x.k)), note = rows.find(x => x.k === "備註");
+    if (!dose) return null;
+    const raw = ls(dose.v), fl = freq ? ls(freq.v) : [];
+    const fNon = fl.filter(Boolean);
+    const fAt = i => !freq ? "" : (fl.length === raw.length ? fl[i] : (fNon.length === 1 ? fNon[0] : (i === 0 ? fNon.join("／") : "")));
+    const extra = x => `<div class="wl"><span class="wd"><b>${esc(x.k)}</b>　${esc(ls(x.v).filter(Boolean).map(dec).join("／"))}</span><span class="wf"></span></div>`;
+    let h = load ? extra(load) : "";
+    raw.forEach((l, i) => { if (!l) return; h += `<div class="wl"><span class="wd">${esc(dec(l))}</span><span class="wf">${esc(fAt(i))}</span></div>`; });
+    rows.filter(x => x !== dose && x !== freq && x !== load && x !== note).forEach(x => { h += extra(x); });
+    if (note) h += `<div class="wn">備註：${esc(ls(note.v).filter(Boolean).join("\n"))}</div>`;
+    return `<div class="wls">${h}</div>`;
+  };
   // 判讀依據：分階段呈現 ① 基本劑量 → ② 特殊族群判定
   /* 只分「採用／未採用」；未採用的列不展開劑量指引 */
   const row = x => x.use
     ? `<tr><td class="kk">${esc(x.t)}</td><td class="jj">採用</td>
-      <td class="vv">${esc(x.v)}<div class="srcinline">來源：${esc(x.src || "—")}</div></td>
+      <td class="vv">${x.html || esc(x.v)}<div class="srcinline">來源：${esc(x.src || "—")}</div></td>
       <td class="srccol">${srcCell(x.src)}</td></tr>`
     : `<tr class="dimrow"><td class="kk">${esc(x.t)}</td><td class="jj none">未採用</td><td class="vv">${esc(x.note || "")}</td><td class="srccol"></td></tr>`;
   const tbl = rows => `<table class="ctab why"><tbody>${rows.map(row).join("")}</tbody></table>`;
@@ -2089,7 +2111,7 @@ function conclusion(r, s){
   if (s.general){
     const useGen = !s.base || s.base.fromGeneral || !s.baseTrait;
     if (p.age != null && p.age < 18) st1.push({t:"一般成人劑量", use:false, note:"成人劑量，兒童不適用"});
-    else st1.push({t:"一般成人劑量", use:useGen, v:s.general.line, src:(s.general.rows.find(z => z.src) || {}).src || ""});
+    else st1.push({t:"一般成人劑量", use:useGen, v:s.general.line, html:inlineRows(s.general.rows), src:(s.general.rows.find(z => z.src) || {}).src || ""});
   }
   // ② 特殊族群判定
   const st2 = [];
@@ -2097,7 +2119,7 @@ function conclusion(r, s){
     const bsegs = s.base.segs || [];
     if (bsegs.length){
       const srcs = [...new Set(bsegs.map(x => x.src).filter(Boolean))];
-      st2.push({t:s.baseTrait.label, use:true, v:bsegs.map(x => x.seg).join("\n"), src:srcs.join("／")});
+      st2.push({t:s.baseTrait.label, use:true, v:bsegs.map(x => x.seg).join("\n"), html:inlineRows(s.base.rows), src:srcs.join("／")});
     }
   }
   s.modifiers.forEach(m => {
