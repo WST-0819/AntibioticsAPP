@@ -157,6 +157,7 @@
   .seg.hit .tick{font-weight:800;margin-right:4px}
   .seg.dim{color:var(--muted)}
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
+  td.nwr{white-space:nowrap !important;word-break:keep-all !important}
   .btbl tbody tr{background:transparent}
   .btbl tbody:nth-of-type(even){background:var(--zebra)}
   .btbl tr.bsub td.bd{border-bottom:1px dashed var(--line)}
@@ -1099,7 +1100,7 @@ const cell = v => { v = (v || "").trim(); return EMPTY_RE.test(v) ? "" : v; };
 /* 「腎功能調整頻率」欄沒有自己的條件時，靠換行與「腎功能調整」逐行對齊：
    每一段腎功能條文佔哪幾行，頻率欄同樣那幾行就是它的頻率 */
 const freqOwnCond = v => splitSegs(v).some(x => matchSeg(x).parsed);
-function alignFreq(renalRaw, freqRaw){
+function alignFreq(renalRaw, freqRaw, keepExtra){
   const R = String(renalRaw || "").split(/\r?\n/), F = String(freqRaw || "").split(/\r?\n/);
   const segs = splitSegs(renalRaw), start = [];
   const fNon = F.map(x => x.trim()).filter(Boolean);
@@ -1117,11 +1118,11 @@ function alignFreq(renalRaw, freqRaw){
     for (let j = k + 1; j < segs.length; j++) if (start[j] > start[k]){ e = start[j]; break; }
     const idx = []; for (let i = start[k]; i < e; i++) if (R[i].trim()) idx.push(i);
     // 最後一段：另一欄比劑量欄多出來的行（例：備註寫兩行、劑量只有一行）也歸給它，不可截掉
-    if (k === segs.length - 1) for (let i = R.length; i < F.length; i++) if ((F[i] || "").trim()) idx.push(i);
+    if (keepExtra && k === segs.length - 1) for (let i = R.length; i < F.length; i++) if ((F[i] || "").trim()) idx.push(i);
     const disp = idx.map(i => (F[i] || "").trim()); while (disp.length && !disp[disp.length - 1]) disp.pop();
     // freq：計算用（去空行）；disp：畫面用，與腎功能條文逐行對齊
     // 頻率欄只有一行（共通頻率，如「Q6H-Q12H」）→ 套用到每一段；多行才逐行對齊
-    const freq = oneF != null ? oneF : F.slice(start[k], k === segs.length - 1 ? Math.max(e, F.length) : e).map(x => x.trim()).filter(Boolean).join("\n");
+    const freq = oneF != null ? oneF : F.slice(start[k], keepExtra && k === segs.length - 1 ? Math.max(e, F.length) : e).map(x => x.trim()).filter(Boolean).join("\n");
     return {seg:sg, freq, disp:disp.join("\n")};
   });
 }
@@ -1139,9 +1140,12 @@ function findingsFor(r, t){
   traitCols(t).forEach(c => {
     const val = cell(r[c]); if (!val) return;
     // 同組的速效劑量／頻率：主劑量欄有條件、本欄沒有自己的條件 → 依換行取比中那段的同一行
-    const gm = (RE_FREQ.test(HEAD[c]) || RE_LOAD.test(HEAD[c]) || RE_NOTECOL.test(HEAD[c])) ? groupMainCol(c) : null;
+    const isNoteCol = RE_NOTECOL.test(HEAD[c]);
+    const multiLine = val.split("\n").filter(x => x.trim()).length > 1;
+    // 備註只有一行＝整個藥共通的備註，不逐段對齊（只顯示一次）
+    const gm = (RE_FREQ.test(HEAD[c]) || RE_LOAD.test(HEAD[c]) || (isNoteCol && multiLine)) ? groupMainCol(c) : null;
     if (gm != null && cell(r[gm]) && !freqOwnCond(val) && splitSegs(cell(r[gm])).some(x => matchSeg(x).parsed)){
-      const segs0 = alignFreq(r[gm], r[c]), grp = segGroups(segs0.map(x => x.seg));
+      const segs0 = alignFreq(r[gm], r[c], isNoteCol), grp = segGroups(segs0.map(x => x.seg));
       const al = segs0.map((x, i) => ({s:x.freq, m:matchSeg(x.seg), h:grp[i].head}));
       const sel = al.filter(x => !x.h && (x.m.match || !x.m.parsed));
       const hits = sel.filter(x => x.s).map(x => x.s);
@@ -1261,6 +1265,8 @@ function doseRows(parts){
     return main;
   }
   const txt = notes.map(x => x.v).join("；");
+  // 劑量有多行時，共通備註不要黏在最後一行（看起來像只屬於那一段），改成獨立一欄跨列顯示
+  if (hl.length > 1) return [...main, {k:"備註", v:txt.replace(/\n+/g, "；"), src:notes[0].src}];
   host.v = host.v + "（" + txt + "）";
   return main;
 }
@@ -1762,9 +1768,10 @@ function doseLines(rows, dw, ei){
   const calcOf = v => obwCalc(v, dw).map(t => t.replace(/^[^：]*：/, "")).join("；");
   const cs = cols[di].ls.map(calcOf);
   if (cs.some(Boolean)) cols.splice(di + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
+  const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) ? "nwr" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
   const td = (c, j) => (c.ls.length === 1 && n > 1)
-    ? (j === 0 ? `<td rowspan="${n}"${c.calc ? ' class="wc"' : ""}>${esc(c.ls[0])}</td>` : "")
-    : `<td${c.calc ? ' class="wc"' : ""}>${esc(c.ls[j] || "")}</td>`;
+    ? (j === 0 ? `<td rowspan="${n}"${cl(c)}>${esc(c.ls[0])}</td>` : "")
+    : `<td${cl(c)}>${esc(c.ls[j] || "")}</td>`;
   let body = "";
   for (let j = 0; j < n; j++) body += `<tr>${cols.map(c => td(c, j)).join("")}</tr>`;
   // 延長輸注（資料表的 (Extended infusion) 列）：同表最後一列，欄位對齊、樣式與上方一致
@@ -2083,7 +2090,7 @@ function basicSubrows(r, L){
   const {rc, fc, gen, fq, main} = L, out = [];
   const others = gen.filter(k => k !== main).map(k => {
     const own = freqOwnCond(cell(r[k]));
-    return {k, own, al: own ? null : alignFreq(r[main], r[k])};
+    return {k, own, al: own ? null : alignFreq(r[main], r[k], true)};
   });
   if (cell(r[main])) alignFreq(r[main], "").forEach((x, i) => {
     const vals = {[main]:x.seg};
