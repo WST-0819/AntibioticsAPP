@@ -1936,7 +1936,7 @@ function eiHint(r, s, p){
   const b = es.base ? rowsOK(es.base.rows) : [];
   return b.length ? {off:false, rows:b, adj:""} : NA;
 }
-function doseLines(rows, dw, ei, keepBand){
+function doseLines(rows, dw, ei, keepBand, peds){
   rows = (rows || []).filter(x => !x.none && x.v && x.v !== "—");
   if (!rows.length) return `<div class="cdose">—</div>`;
   // 表格：欄＝項目（劑量／目前體重換算／頻率…）。各欄行數一致（如 一般感染／嚴重感染 對 Q12H／Q8H）才逐行分列加格線；
@@ -1982,7 +1982,16 @@ function doseLines(rows, dw, ei, keepBand){
   const calcOf = v => obwCalc(v, dw).map(t => t.replace(/^[^：]*：/, "")).join("；");
   const di2 = cols.findIndex(c => /劑量/.test(c.k) && !/負荷|速效/.test(c.k));
   const dIdx = di2 >= 0 ? di2 : Math.max(0, cols.findIndex(c => /劑量/.test(c.k)));
-  const cs = cols[dIdx].ls.map(calcOf);
+  // 兒科：體重換算後核對備註（或劑量行內）寫的上限
+  const fqc = cols.find(c => /頻率/.test(c.k));
+  const cs = cols[dIdx].ls.map((v, j) => {
+    const base = calcOf(v);
+    if (!peds || !base) return base;
+    const fq = fqc ? (fqc.ls.length > 1 ? fqc.ls[j] : fqc.ls[0]) : "";
+    const nt = [v, noteRow ? noteRow[j] : "", noteFoot].filter(Boolean).join("\n");
+    const ck = pedsCap(v, fq, nt, dw);
+    return ck ? base + "\n" + ck : base;
+  });
   if (cs.some(Boolean)) cols.splice(dIdx + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
   const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) && c.ls.every(v => String(v).split("\n").every(l => l.trim().length <= 18)) ? "nwr" : "", c === cols[dIdx] ? "cdz" : "", c.k === "備註" ? "cnote" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
   // 色帶：適應症改變時插一整列；整欄只有一格的值（共通頻率、備註）在每個適應症區段內跨列
@@ -2089,6 +2098,40 @@ function obwCalc(v, dw){
   }
   return out;
 }
+/* 兒科上限核對：mg/kg 換算後與「Maximum dose／上限／最大劑量」比對
+   上限與劑量的單位基準不同（每劑 vs 每日）時，以頻率換算；頻率有範圍時取最保守（最多次）者 */
+const UNIT_MG = {g:1000, gm:1000, mg:1, mcg:0.001, "µg":0.001, ug:0.001};
+function freqPerDay(f){
+  const ns = [];
+  String(f || "").replace(/q\s*(\d+(?:\.\d+)?)\s*(?:-|–|~)?\s*(?:(\d+)\s*)?h/gi, (m, a, b) => { ns.push(24 / +a); if (b) ns.push(24 / +b); return m; });
+  if (/\bqid\b/i.test(f)) ns.push(4); if (/\btid\b/i.test(f)) ns.push(3); if (/\bbid\b/i.test(f)) ns.push(2);
+  if (/\bqod\b/i.test(f)) ns.push(0.5); else if (/\bqd\b|daily|once/i.test(f)) ns.push(1);
+  return ns.length ? {max:Math.max(...ns), min:Math.min(...ns)} : null;
+}
+function pedsCap(doseLine, freq, note, dw){
+  if (!dw || dw.na) return "";
+  const dm = String(doseLine).match(/(\d+(?:\.\d+)?)(?:\s*(?:[-–~～]|to\b|至)\s*(\d+(?:\.\d+)?))?\s*(mg|mcg|µg|ug|g|gm)\s*\/\s*kg(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
+  if (!dm) return "";
+  const xm = String(note).match(/(?:max(?:imum)?(?:\s*(?:daily\s*)?dose)?|上限|最大(?:劑量)?|最高(?:劑量)?|不超過|不可超過)\s*[：:]?\s*(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|g|gm)\b(?:\s*\/\s*(dose|day|d|次|天|日))?/i);
+  if (!xm) return "";
+  const f = UNIT_MG[dm[3].toLowerCase()], fx = UNIT_MG[xm[2].toLowerCase()];
+  if (!f || !fx) return "";
+  const hi = (dm[2] ? +dm[2] : +dm[1]) * dw.w * f;                    // mg
+  const doseDay = /day|^d$|天|日/i.test(dm[4] || ""), maxDay = /day|^d$|天|日/i.test(xm[3] || "");
+  const mx = parseFloat(xm[1].replace(",", "")) * fx;                 // mg
+  const mxTxt = `${xm[1]} ${xm[2]}${xm[3] ? "/" + xm[3] : ""}`;
+  const fm = n => n >= 1000 && n % 100 === 0 ? (n / 1000).toLocaleString("en-US") + " g" : (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("en-US") + " mg";
+  const fr = freqPerDay(freq);
+  if (doseDay === maxDay)
+    return hi > mx ? `⚠ 超過上限 ${mxTxt}，以 ${fm(mx)}${maxDay ? "/day" : ""} 為限` : `未超過上限 ${mxTxt}`;
+  if (!fr) return `上限 ${mxTxt}（頻率不明，請自行核對）`;
+  if (maxDay){                                                          // 每劑給藥、上限為每日
+    const day = hi * fr.max;
+    return day > mx ? `⚠ 每日 ${fm(day)} 超過上限 ${mxTxt}，每劑最多 ${fm(mx / fr.max)}` : `未超過上限 ${mxTxt}（每日 ${fm(day)}）`;
+  }
+  const per = hi / fr.min;                                              // 每日給藥、上限為每劑
+  return per > mx ? `⚠ 每劑 ${fm(per)} 超過上限 ${mxTxt}` : `未超過上限 ${mxTxt}`;
+}
 function obwCalcHtml(v, dw){
   const xs = obwCalc(v, dw);
   if (!xs.length) return "";
@@ -2115,7 +2158,7 @@ function conclusion(r, s){
   const main = kidNoPeds
     ? `<div class="cdose">表中無兒科劑量資料，不提供建議劑量</div>`
     : s.base
-    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p))
+    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), false, !!(s.baseTrait && s.baseTrait.key === "peds"))
     : `<div class="cdose">無法判定基礎劑量</div>`;
   // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
   // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；「維持原劑量」等也照樣列出
