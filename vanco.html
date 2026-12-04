@@ -1934,5 +1934,25 @@ document.querySelectorAll('canvas[id^="chart_"]').forEach(c=>{
 addTips();
 run();
 </script>
+<script>
+/* 由抗生素查詢系統帶入病人資料 */
+function applyPT(pt){
+  if(!pt) return;
+  const set=(id,v)=>{const el=document.getElementById(id); if(el&&v!=null&&v!==''){el.value=v;}};
+  ['','t_'].forEach(p=>{
+    set(p+'age',pt.age); set(p+'scr',pt.scr); set(p+'ht',pt.ht); set(p+'wt',pt.wt);
+    const r=document.querySelector('input[name='+p+'sex][value='+(pt.sex==='F'?'F':'M')+']'); if(r) r.checked=true;
+  });
+  if(document.getElementById('uScr')) document.getElementById('uScr').value='mg/dL';
+  if(document.getElementById('uHt')) document.getElementById('uHt').value='cm';
+  if(document.getElementById('uWt')) document.getElementById('uWt').value='kg';
+  set('k_age',pt.age); set('k_ht',pt.ht); set('k_wt',pt.wt); set('k_scr',pt.scr); set('d_wt',pt.wt); set('d_age',pt.age); set('d_ht',pt.ht);
+  const ks=document.querySelector('input[name=k_sex][value='+(pt.sex==='F'?'F':'M')+']'); if(ks) ks.checked=true;
+  if(typeof specCalc==='function') specCalc();
+  if(['age','scr','ht','wt'].every(k=>parseFloat(pt[k])>0)) calc(); else run();
+}
+addEventListener('message',e=>{ if(e.data&&e.data.type==='abx-pt') applyPT(e.data.pt); });
+applyPT(window.__ABX_PT);
+</script>
 </body>
 </html>

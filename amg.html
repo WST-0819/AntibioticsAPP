@@ -524,4 +524,16 @@ window.addEventListener('resize',run);
 ['q_d0','q_d1','q_d2','q_d3','e_d0','e_d1'].forEach(id=>$(id).value=today());
 fillTargets();
 </script>
+<script>
+/* 由抗生素查詢系統帶入病人資料 */
+function applyPT(pt){
+  if(!pt) return;
+  const set=(id,v)=>{const el=document.getElementById(id); if(el&&v!=null&&v!==''){el.value=v;}};
+  set('age',pt.age); set('scr',pt.scr); set('ht',pt.ht); set('wt',pt.wt);
+  const r=document.querySelector('input[name=sex][value='+(pt.sex==='F'?'F':'M')+']'); if(r) r.checked=true;
+  run();
+}
+addEventListener('message',e=>{ if(e.data&&e.data.type==='abx-pt') applyPT(e.data.pt); });
+applyPT(window.__ABX_PT);
+</script>
 </body></html>
