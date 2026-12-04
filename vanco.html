@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vancomycin 計算器</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1a1d21;--muted:#6b7280;--line:#e3e6ea;--accent:#0c3d54;--accent2:#0e6f8f;
+:root{--bg:#eef3f6;--card:#fff;--ink:#1b2b36;--muted:#5d6b77;--line:#d9e2e9;--accent:#137f97;--accent2:#137f97;--head:#173f52;--field:#fff;--rpt:#169c7e;
 --ok:#0f7b4f;--warn:#b45309;--bad:#b91c1c;--okbg:#e8f5ee;--warnbg:#fdf3e3;--badbg:#fdeaea;}
 @media (prefers-color-scheme:dark){:root{--bg:#14171a;--card:#1c2024;--ink:#e8eaed;--muted:#9aa3ad;--line:#2c3238;
---accent:#7fc4dd;--accent2:#9fd6e8;--okbg:#123024;--warnbg:#3a2c12;--badbg:#3a1a1a;--ok:#5fd2a0;--warn:#e0a955;--bad:#f08b8b;}}
+--accent:#2a9db6;--accent2:#7fc4dd;--head:#cfe9f2;--field:#14171a;--rpt:#1f9e80;--okbg:#123024;--warnbg:#3a2c12;--badbg:#3a1a1a;--ok:#5fd2a0;--warn:#e0a955;--bad:#f08b8b;}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,"Segoe UI","Noto Sans TC",sans-serif;padding:16px}
 .wrap{max-width:1100px;margin:0 auto}
@@ -159,6 +159,52 @@ details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac
 .lcol h3{margin:12px 0 0}
 .sexrow{display:flex;align-items:center;gap:12px;grid-column:1/-1}.sexrow>span{font-size:12.5px;color:var(--muted)}
 .lsub{font-size:11px;color:var(--muted);font-weight:400}
+
+/* ===== 外觀主題（2026-12）：青綠主色、白卡片、標題色條、空白圖表睡貓 ===== */
+body{padding:20px 22px}
+.top{display:flex;align-items:center;gap:16px;margin:0 0 16px}
+.logo{display:inline-flex;align-items:center;justify-content:center;text-align:center;width:50px;height:50px;border-radius:50%;
+  border:2px solid #9fb8c2;background:radial-gradient(circle at 35% 30%,#f3f8fa,#dbe7ec);color:#33505c;
+  font:italic 600 10px/1.05 "Segoe Script","Brush Script MT","Comic Sans MS",cursive;flex:none}
+h1{font-size:24px;font-weight:700;color:var(--head);margin:0;padding-left:16px;border-left:2px solid var(--line);line-height:1.2}
+.nav{gap:8px;margin-bottom:16px}
+.nav button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-weight:500}
+.nav button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.card{border-radius:14px;border-color:var(--line);padding:16px 18px;box-shadow:0 1px 2px rgba(20,50,70,.04)}
+.card h2{color:var(--ink);font-size:17px;font-weight:700;display:flex;align-items:center;gap:0;margin-bottom:14px}
+.card h2::before{content:"";width:4px;height:17px;border-radius:2px;background:var(--accent);margin-right:10px;flex:none}
+.hrow h2{margin-bottom:10px}
+label{font-size:13px;color:#3d4a55;margin-bottom:5px;display:flex;align-items:center}
+@media (prefers-color-scheme:dark){label{color:var(--muted)}}
+input,select{background:var(--field);border-color:#cfd9e1;border-radius:8px;padding:9px 11px;font-size:14.5px;min-height:40px}
+input:focus,select:focus{outline:2px solid var(--accent);border-color:var(--accent)}
+input:disabled{background:var(--bg);color:var(--muted)}
+.unit{border-color:#cfd9e1;border-radius:8px;background:var(--field);padding:0 11px;font-size:12.5px;color:var(--ink)}
+.radios input{min-height:0;accent-color:var(--accent);width:16px;height:16px}
+.radios label{font-size:14.5px}
+.sexrow .radios{padding-top:0}.sexrow>span{font-size:13px;color:#3d4a55}
+button{background:var(--accent);border-radius:8px;padding:10px 22px;font-weight:600}
+button:hover{filter:brightness(1.06)}
+button.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:500}
+button.rpt{background:var(--rpt)}
+.btnrow{gap:12px}
+.lcol>.btnrow button{min-width:88px;padding:11px 24px;font-size:15px}
+.i{font:600 10px/1 -apple-system,"Segoe UI",sans-serif;font-style:normal;width:16px;height:16px;border-color:#55636e;color:#55636e}
+.ampfield{background:var(--field);border-color:#cfd9e1;color:var(--ink);padding:9px 12px;min-height:40px}
+.ampfield .ampgo{font-size:13px;color:var(--accent)}
+details.adv{border-top-color:var(--line)}
+details.adv>summary{color:var(--accent);font-weight:500;list-style:none}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::before{content:"▸";display:inline-block;margin-right:6px;transition:transform .15s}
+details.adv[open]>summary::before{transform:rotate(90deg)}
+.duo canvas{display:block}
+.chartwrap{position:relative;min-height:220px}
+.chartwrap .zz{display:none;position:absolute;inset:0;align-items:center;justify-content:center;pointer-events:none}
+.chartwrap.empty .zz{display:flex}
+.chartwrap.empty canvas{visibility:hidden}
+.zz svg{overflow:visible;width:88px;height:auto;image-rendering:pixelated}
+.zz .z{animation:zz 2.4s ease-in-out infinite}
+@keyframes zz{0%,100%{transform:translate(0,0);opacity:.95}50%{transform:translate(.4px,-.6px);opacity:.5}}
 </style>
 </head>
 <body>
@@ -208,7 +254,7 @@ details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac
 </div></div>
 
 <div class="wrap wide">
-<h1>Vancomycin 計算器</h1>
+<header class="top"><span class="logo" aria-hidden="true">Just for<br>Pharm</span><h1>Vancomycin 計算器</h1></header>
 
 <div class="nav">
   <button class="on" data-p="init">Initial Dosing</button>
@@ -258,7 +304,7 @@ details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac
       <div style="display:flex;gap:6px"><input id="rate" type="number" placeholder="自動"><span class="unit">mg/hr</span></div>
       <div class="note" id="rateNote" style="margin-top:4px"></div></div>
     <div style="grid-column:1/-1"><label>Amputations</label>
-      <button type="button" class="ampfield" id="ampBtn" onclick="openAmp('amp')"><span id="ampSum">無</span><span class="ampgo">選擇部位 ▸</span></button>
+      <button type="button" class="ampfield" id="ampBtn" onclick="openAmp('amp')"><span id="ampSum">無</span><span class="ampgo">選擇部位 ›</span></button>
       <select id="amp" style="display:none"><option value="1">None</option></select></div>
   </div>
   <details class="adv"><summary>進階設定</summary>
@@ -272,6 +318,7 @@ details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac
     <div><label>Slope</label><input id="slope" type="number" step="0.001" value="1.065" disabled></div>
     <div><label>Y-Intercept</label><input id="yint" type="number" step="0.001" value="0.067" disabled></div>
   </div>
+  </details>
 </div>
 
 <div class="btnrow"><button onclick="calc()">計算</button><button class="ghost" onclick="clearPage('init')">重設</button></div>
@@ -346,7 +393,7 @@ details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac
     <div><label>Infusion rate</label>
       <div style="display:flex;gap:6px"><input id="s_rate" type="number" placeholder="自動"><span class="unit">mg/hr</span></div></div>
     <div style="grid-column:1/-1"><label>Amputations</label>
-      <button type="button" class="ampfield" id="t_ampBtn" onclick="openAmp('t_amp')"><span id="t_ampSum">無</span><span class="ampgo">選擇部位 ▸</span></button>
+      <button type="button" class="ampfield" id="t_ampBtn" onclick="openAmp('t_amp')"><span id="t_ampSum">無</span><span class="ampgo">選擇部位 ›</span></button>
       <select id="t_amp" style="display:none"><option value="1">None</option></select></div>
   </div>
   <details class="adv"><summary>進階設定</summary>
@@ -1781,14 +1828,16 @@ function seriesCurve(pk,dose,tau,LD,gap,tEnd){
 function redrawChart(ctx){
   const c=$('chart_'+ctx); if(!c) return; const g=c.getContext('2d');
   const st=S[ctx], pk=st.pk;
-  if(!pk||!$('page-'+ctx).classList.contains('on')){ g.clearRect(0,0,c.width,c.height); return; }
+  const nap=v=>{ if(c.parentNode.classList.contains('chartwrap')) c.parentNode.classList.toggle('empty',v); };
+  if(!pk){ g.clearRect(0,0,c.width,c.height); nap(true); return; }
+  if(!$('page-'+ctx).classList.contains('on')){ g.clearRect(0,0,c.width,c.height); return; }
   useRate(ctx);
   const LD=ctx==='init'?(parseFloat($('ld').value)||0):0, gap=ctx==='init'?(num('ldgap')||0):0;
   const cur={dose:num(IN[ctx][0]),tau:parseFloat($(IN[ctx][1]).value)};
   const list=[]; if(cur.dose>0&&cur.tau>0) list.push(cur);
   st.list.forEach(x=>{ if(!list.some(y=>y.dose===x.dose&&y.tau===x.tau)) list.push(x); });
   const W=c.width=c.clientWidth*2, H=c.height=520;
-  g.clearRect(0,0,W,H); if(!list.length) return;
+  g.clearRect(0,0,W,H); nap(!list.length); if(!list.length) return;
   const maxTau=Math.max(...list.map(x=>x.tau));
   const tEnd=Math.max(72,Math.ceil(((LD>0?gap:0)+maxTau*3)/24)*24);
   const series=list.map((x,i)=>({...x,pts:seriesCurve(pk,x.dose,x.tau,LD,gap,tEnd),color:SERIES_COLORS[i%SERIES_COLORS.length]}));
@@ -1829,6 +1878,20 @@ Object.entries(IN).forEach(([k,[di,ti]])=>{
 document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',run));
 window.addEventListener('resize',()=>redrawChart(curPage));
 ['s_d1','s_d2','q_d0','q_d1','q_d2','q_d3'].forEach(id=>$(id).value=today());
+/* ===== 圖表空白時顯示睡覺的像素貓 ===== */
+const NAP_CAT=(()=>{const O='#e9a51f',D='#b8741a',K='#3a2a14',P='#f08a8a',Z='#2aa4c4';
+  const m=['.O..O.........',
+           'OOOOOO........',
+           'OKKOKKODODODO.',
+           'OOPOOOODODODOOO',
+           'OOOOOOOOOOOOO.O',
+           '.OOOOOOOOOOOOO.'];
+  let r='';m.forEach((row,y)=>[...row].forEach((ch,x)=>{const c={O:O,D:D,K:K,P:P}[ch]; if(c) r+=`<rect x="${x}" y="${y+7}" width="1" height="1" fill="${c}"/>`;}));
+  return `<svg viewBox="0 0 16 13" shape-rendering="crispEdges">${r}<g class="z" fill="${Z}"><rect x="10" y="0" width="5" height="1"/><rect x="13" y="1" width="1" height="1"/><rect x="12" y="2" width="1" height="1"/><rect x="11" y="3" width="1" height="1"/><rect x="10" y="4" width="5" height="1"/></g></svg>`;})();
+document.querySelectorAll('canvas[id^="chart_"]').forEach(c=>{
+  const w=document.createElement('div'); w.className='chartwrap empty'; c.before(w); w.append(c);
+  w.insertAdjacentHTML('beforeend',`<div class="zz">${NAP_CAT}</div>`);
+});
 addTips();
 run();
 </script>
