@@ -1149,7 +1149,8 @@ function alignFreq(renalRaw, freqRaw, keepExtra){
     for (let j = k + 1; j < segs.length; j++) if (start[j] > start[k]){ e = start[j]; break; }
     const idx = []; for (let i = start[k]; i < e; i++) if (R[i].trim()) idx.push(i);
     // 最後一段：另一欄比劑量欄多出來的行（例：備註寫兩行、劑量只有一行）也歸給它，不可截掉
-    if (keepExtra && k === segs.length - 1) for (let i = R.length; i < F.length; i++) if ((F[i] || "").trim()) idx.push(i);
+    if (keepExtra && k === segs.length - 1){ const s0 = idx.length ? idx[idx.length - 1] + 1 : start[k];
+      for (let i = s0; i < F.length; i++) if ((F[i] || "").trim()) idx.push(i); }
     const disp = idx.map(i => (F[i] || "").trim()); while (disp.length && !disp[disp.length - 1]) disp.pop();
     // freq：計算用（去空行）；disp：畫面用，與腎功能條文逐行對齊
     // 頻率欄只有一行（共通頻率，如「Q6H-Q12H」）→ 套用到每一段；多行才逐行對齊
@@ -1256,6 +1257,9 @@ function ctxPick(rawMain, others){
 const pairedFreq = (r, c) => PAIR[c] != null && cell(r[PAIR[c]]) && !freqOwnCond(cell(r[c]));
 
 const RE_NOTECOL = /備註|附註|說明|note|comment/i;
+// 是否逐行對齊到劑量：備註依原始換行位置（含開頭空行）對齊，同原始資料表；其他欄以有效行數判斷
+const rawLines = v => String(v || "").replace(/\s+$/, "").split(/\r?\n/).length;
+const alignable = (head, v) => !freqOwnCond(v) && (RE_NOTECOL.test(head || "") ? rawLines(v) > 1 : itemLines(v) > 1);
 /* 族群欄內的主劑量欄（建議劑量／維持劑量），供同組速效劑量、頻率、備註逐行對齊 */
 function groupMainCol(c){
   const g = COLG[c]; if (!g) return null;
@@ -1268,7 +1272,7 @@ function findingsFor(r, t){
     const val = cell(r[c]); if (!val) return;
     // 同組的速效劑量／頻率：主劑量欄有條件、本欄沒有自己的條件 → 依換行取比中那段的同一行
     const isNoteCol = RE_NOTECOL.test(HEAD[c]);
-    const multiLine = itemLines(val) > 1;
+    const multiLine = isNoteCol ? rawLines(r[c]) > 1 : itemLines(val) > 1;
     // 備註只有一行＝整個藥共通的備註，不逐段對齊（只顯示一次）
     // 頻率、速效劑量、備註只有一行＝共通值，整格用一次；多行才逐段對齊
     const gm = multiLine && (RE_FREQ.test(HEAD[c]) || RE_LOAD.test(HEAD[c]) || isNoteCol) ? groupMainCol(c) : null;
@@ -1331,9 +1335,9 @@ function baseDoseCols(r){
   const fx = out.find(x => RE_FREQ.test(x.head));
   if (mc){
     // 依原始排版取比中的段落（標題獨立成行；條件標題的條件併入底下各行判斷）
-    const multi = x => !freqOwnCond(x.val) && itemLines(x.val) > 1;
+    const multi = x => alignable(x.head, RE_NOTECOL.test(x.head || "") ? r[x.col] : x.val);
     const ali = out.filter(x => x !== mc && multi(x));
-    const pk = ctxPick(r[mc.col], ali.map(x => ({raw:r[x.col]})));
+    const pk = ctxPick(r[mc.col], ali.map(x => ({raw:r[x.col], keepExtra:RE_NOTECOL.test(x.head)})));
     const al = pk.ctx;
     const sel = pk.ctx.filter(x => !x.head && x.m.match);
     if (sel.length){
@@ -1355,8 +1359,8 @@ function baseDoseCols(r){
       // 有寫條件但沒有任何一段比中（病人沒有腎功能數值、或不在任何區間）→ 整段原文逐行對齊列出（空白行保留位置）；
       // 病人有腎功能數值卻不在任何區間才標示未比中
       if (activeTraits().some(t => t.key === "renal")) out.condMiss = true;
-      const oc = out.filter(x => x !== mc && !freqOwnCond(x.val) && itemLines(x.val) > 1);
-      const all = itemsOf(r[mc.col], oc.map(x => ({raw:r[x.col]})), null).items;
+      const oc = out.filter(x => x !== mc && alignable(x.head, RE_NOTECOL.test(x.head || "") ? r[x.col] : x.val));
+      const all = itemsOf(r[mc.col], oc.map(x => ({raw:r[x.col], keepExtra:RE_NOTECOL.test(x.head)})), null).items;
       mc.val = all.map(encItem).join("\n");
       oc.forEach((x, j) => { const v = all.map(it => it.oth[j] || ZW); x.val = v.some(z => z !== ZW) ? v.join("\n") : ""; });
       for (let i = out.length - 1; i >= 0; i--) if (!out[i].val) out.splice(i, 1);
@@ -2360,7 +2364,7 @@ function subTable(rows, terms, L, renalOn, keepBand){
   // C 版面：〔適應症〕｜〔條件〕｜速效／劑量／頻率／備註…｜其他（肝功能、資料來源）
   const per = rows.map(r => {
     const others = L.gen.filter(c => c !== L.main);
-    const alignCols = others.filter(c => cell(r[c]) && !freqOwnCond(cell(r[c])) && itemLines(cell(r[c])) > 1);
+    const alignCols = others.filter(c => cell(r[c]) && alignable(HEAD[c], r[c]));
     let items = cell(r[L.main]) ? itemsOf(r[L.main], alignCols.map(c => ({raw:r[c], keepExtra:RE_NOTECOL.test(HEAD[c] || "")})), null).items
       .map(it => ({...it, vals:Object.fromEntries([[L.main, it.dose], ...alignCols.map((c, j) => [c, it.oth[j]])])})) : [];
     // 尚未整合的「腎功能調整」欄：接在後面，頻率取搭配欄或從行尾拆出
