@@ -361,6 +361,13 @@
   /* 排版：同一段文字盡量不換行（只在原文換行處斷行），只有備註這類長句才換行 */
   main{max-width:1760px}
   .btbl td.bd .v,.btbl td.nwc .v,.btbl .bsubc{white-space:pre}
+  .det .dch{font-size:12.5px;font-weight:800;color:var(--accent);margin:6px 0 2px}
+  .det .dch:first-child{margin-top:0}
+  .det .seg.din{margin-left:4px;padding-left:9px;border-left:2px solid var(--line)}
+  .det .seg.hit.din{border-left-color:var(--hit-line)}
+  .det .seg .lab{color:var(--muted)}
+  .det .seg .dfq{margin-left:auto;padding-left:24px;font-weight:600;white-space:nowrap}
+  .det .seg{display:flex;align-items:baseline}
   .btbl td.bd .v .lab{color:var(--muted);font-weight:500}
   .btbl td.bd .v .dv{font-weight:700}
   .btbl td.bd.hit .v .lab{color:var(--hit-text);opacity:.75}
@@ -2312,11 +2319,34 @@ function detailBlock(r, s){
     });
   });
   /* 一般劑量已被族群劑量取代時不列出，只呈現實際採用的內容 */
-  if (!s.superseded) baseDoseCols(r).forEach(b => {
+  const bcs = s.superseded ? [] : baseDoseCols(r);
+  const Lb = basicLayout(), mcol = Lb.main, fcol = Lb.fq;
+  const bMain = bcs.find(b => b.col === mcol);
+  if (bMain && fcol != null && cell(r[fcol])){
+    // 劑量＋頻率整合為一段：條件為小標題，底下逐行「情境：劑量　頻率」
+    const clean = v => String(v || "").replace(/[\u200b\u2063]/g, "").trim();
+    const nf = v => clean(v).replace(/\s+/g, "").toUpperCase();
+    const its = itemsOf(r[mcol], [{raw:r[fcol]}], null).items;
+    const comm = !cell(r[fcol]).includes("\n") ? clean(r[fcol]) : "";
+    let prev = null;
+    const body = its.map(it => {
+      const cond = clean(it.cond), ind = clean(it.ind);
+      let d = clean(it.dose), f = clean(it.oth[0]) || comm;
+      if (f && nf(d).endsWith(nf(f)) && nf(d) !== nf(f)) d = d.slice(0, d.length - f.length).trim();
+      const h = cond && cond !== prev ? `<div class="dch">${esc(cond)}</div>` : "";
+      prev = cond;
+      return `${h}<div class="seg${it.m && it.m.match ? " hit" : it.m && it.m.parsed ? " dim" : ""}${cond ? " din" : ""}"><span>${ind ? `<span class="lab">${esc(ind)}：</span>` : ""}${esc(d)}</span>${f ? `<span class="dfq">${esc(f)}</span>` : ""}</div>`;
+    }).join("");
+    secs.push(`<div class="dsec"><div class="dh">
+      <span class="tag">一般</span>${esc(bMain.head)}／${esc(HEAD[fcol])}
+      <span class="src">${bMain.src ? esc(bMain.src) : "—"}</span></div>
+      <div class="db">${body}</div></div>`);
+  }
+  bcs.filter(b => !(bMain && fcol != null && cell(r[fcol]) && (b.col === mcol || b.col === fcol))).forEach(b => {
     secs.push(`<div class="dsec"><div class="dh">
       <span class="tag">一般</span>${esc(b.head)}
       <span class="src">${b.src ? esc(b.src) : "—"}</span></div>
-      <div class="db"><div class="v">${esc(b.val)}</div></div></div>`);
+      <div class="db"><div class="v">${esc(String(b.val).replace(/[\u200b\u2063]/g, ""))}</div></div></div>`);
   });
   if (!secs.length) return "";
   return `<details class="det"><summary>詳細資料與參考原文（${secs.length} 項）</summary>${secs.join("")}</details>`;
