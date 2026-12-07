@@ -2301,10 +2301,41 @@ function conclusion(r, s){
           side:whyTable + notes.join("")};
 }
 
+// 詳細資料：劑量欄＋頻率欄整合為一段（條件為小標題，逐行「情境：劑量　頻率」）
+function doseFreqBody(r, dcol, fcol){
+  const clean = v => String(v || "").replace(/[\u200b\u2063]/g, "").trim();
+  const nf = v => clean(v).replace(/\s+/g, "").toUpperCase();
+  const its = itemsOf(r[dcol], [{raw:r[fcol]}], null).items;
+  const comm = !cell(r[fcol]).includes("\n") ? clean(r[fcol]) : "";
+  let prev = null;
+  return its.map(it => {
+    const cond = clean(it.cond), ind = clean(it.ind);
+    let d = clean(it.dose), f = clean(it.oth[0]) || comm;
+    if (f && nf(d).endsWith(nf(f)) && nf(d) !== nf(f)) d = d.replace(new RegExp("\\s*" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*") + "\\s*$", "i"), "");
+    const h = cond && cond !== prev ? `<div class="dch">${esc(cond)}</div>` : "";
+    prev = cond;
+    return `${h}<div class="seg${it.m && it.m.match ? " hit" : it.m && it.m.parsed ? " dim" : ""}${cond ? " din" : ""}"><span>${ind ? `<span class="lab">${esc(ind)}：</span>` : ""}${esc(d)}</span>${f ? `<span class="dfq">${esc(f)}</span>` : ""}</div>`;
+  }).join("");
+}
 function detailBlock(r, s){
   const secs = [];
   s.details.forEach(d => {
+    // 同一族群分組內：頻率欄併入維持劑量欄，不單獨列出
+    const paired = new Set();
     d.fs.forEach(f => {
+      if (!RE_FREQ.test(f.head || "") || f.col == null || !cell(r[f.col])) return;
+      const mate = d.fs.find(g => g !== f && (g.group || "") === (f.group || "") && g.col != null && !RE_FREQ.test(g.head || "") && !RE_LOAD.test(g.head || "") && !RE_NOTECOL.test(g.head || "") && /劑量|dose|用法|用量/i.test(g.head || ""));
+      if (mate){ mate.fcol = f.col; paired.add(f); }
+    });
+    d.fs.forEach(f => {
+      if (paired.has(f)) return;
+      if (f.fcol != null){
+        secs.push(`<div class="dsec"><div class="dh"><span class="tag">${esc(d.trait.label)}</span>
+          ${esc(f.head)}／${esc(HEAD[f.fcol])}${f.group && f.group !== f.head ? ` <span class="gp">／${esc(f.group)}</span>` : ""}
+          <span class="src">${f.src ? esc(f.src) : "—"}</span></div>
+          <div class="db">${doseFreqBody(r, f.col, f.fcol)}</div></div>`);
+        return;
+      }
       const body = f.whole
         ? `<div class="seg hit"><span class="tick">✓</span>${esc(f.val)}</div>`
         : f.segs.map(x => x.m.match
@@ -2323,24 +2354,10 @@ function detailBlock(r, s){
   const Lb = basicLayout(), mcol = Lb.main, fcol = Lb.fq;
   const bMain = bcs.find(b => b.col === mcol);
   if (bMain && fcol != null && cell(r[fcol])){
-    // 劑量＋頻率整合為一段：條件為小標題，底下逐行「情境：劑量　頻率」
-    const clean = v => String(v || "").replace(/[\u200b\u2063]/g, "").trim();
-    const nf = v => clean(v).replace(/\s+/g, "").toUpperCase();
-    const its = itemsOf(r[mcol], [{raw:r[fcol]}], null).items;
-    const comm = !cell(r[fcol]).includes("\n") ? clean(r[fcol]) : "";
-    let prev = null;
-    const body = its.map(it => {
-      const cond = clean(it.cond), ind = clean(it.ind);
-      let d = clean(it.dose), f = clean(it.oth[0]) || comm;
-      if (f && nf(d).endsWith(nf(f)) && nf(d) !== nf(f)) d = d.slice(0, d.length - f.length).trim();
-      const h = cond && cond !== prev ? `<div class="dch">${esc(cond)}</div>` : "";
-      prev = cond;
-      return `${h}<div class="seg${it.m && it.m.match ? " hit" : it.m && it.m.parsed ? " dim" : ""}${cond ? " din" : ""}"><span>${ind ? `<span class="lab">${esc(ind)}：</span>` : ""}${esc(d)}</span>${f ? `<span class="dfq">${esc(f)}</span>` : ""}</div>`;
-    }).join("");
     secs.push(`<div class="dsec"><div class="dh">
       <span class="tag">一般</span>${esc(bMain.head)}／${esc(HEAD[fcol])}
       <span class="src">${bMain.src ? esc(bMain.src) : "—"}</span></div>
-      <div class="db">${body}</div></div>`);
+      <div class="db">${doseFreqBody(r, mcol, fcol)}</div></div>`);
   }
   bcs.filter(b => !(bMain && fcol != null && cell(r[fcol]) && (b.col === mcol || b.col === fcol))).forEach(b => {
     secs.push(`<div class="dsec"><div class="dh">
