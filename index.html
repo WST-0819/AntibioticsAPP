@@ -366,8 +366,8 @@
   .det .seg.din{margin-left:4px;padding-left:9px;border-left:2px solid var(--line)}
   .det .seg.hit.din{border-left-color:var(--hit-line)}
   .det .seg .lab{color:var(--muted)}
-  .det .seg{display:flex;align-items:baseline;gap:20px}
-  .det .seg > span:first-child{min-width:14em}
+  .det .seg.df{display:flex;align-items:baseline;gap:20px}
+  .det .seg.df > span:first-child{min-width:14em}
   .det .seg .dfq{white-space:nowrap}
   .btbl td.bd .v .lab{color:var(--muted);font-weight:500}
   .btbl td.bd .v .dv{font-weight:700}
@@ -2315,7 +2315,7 @@ function doseFreqBody(r, dcol, fcol){
     if (f && nf(d).endsWith(nf(f)) && nf(d) !== nf(f)) d = d.replace(new RegExp("\\s*" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*") + "\\s*$", "i"), "");
     const h = cond && cond !== prev ? `<div class="dch">${esc(cond)}</div>` : "";
     prev = cond;
-    return `${h}<div class="seg${it.m && it.m.match ? " hit" : it.m && it.m.parsed ? " dim" : ""}${cond ? " din" : ""}"><span>${ind ? `<span class="lab">${esc(ind)}：</span>` : ""}${esc(d)}</span>${f ? `<span class="dfq">${esc(f)}</span>` : ""}</div>`;
+    return `${h}<div class="seg df${it.m && it.m.match ? " hit" : it.m && it.m.parsed ? " dim" : ""}${cond ? " din" : ""}"><span>${ind ? `<span class="lab">${esc(ind)}：</span>` : ""}${esc(d)}</span>${f ? `<span class="dfq">${esc(f)}</span>` : ""}</div>`;
   }).join("");
 }
 function detailBlock(r, s){
