@@ -361,7 +361,7 @@
   /* 排版：同一段文字盡量不換行（只在原文換行處斷行），只有備註這類長句才換行 */
   main{max-width:1760px}
   .btbl td.bd .v,.btbl td.nwc .v,.btbl .bsubc{white-space:pre}
-  .det .dft{width:auto;border-collapse:collapse;font-size:13.5px}
+  .det .dft{width:auto !important;min-width:0 !important;border-collapse:collapse;font-size:13.5px}
   .det .dft th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;padding:2px 22px 4px 8px;border-bottom:1px solid var(--line)}
   .det .dft td{padding:4px 22px 4px 8px;white-space:nowrap;border-bottom:1px dashed var(--line);vertical-align:top}
   .det .dft tr.dch td{font-size:12.5px;font-weight:800;color:var(--accent);padding-top:8px;border-bottom:0}
@@ -2312,7 +2312,9 @@ function doseFreqBody(r, dcol, fcol){
   const rows = its.map(it => {
     let d = clean(it.dose), f = clean(it.oth[0]) || comm;
     if (f && nf(d).endsWith(nf(f)) && nf(d) !== nf(f)) d = d.replace(new RegExp("\\s*" + f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*") + "\\s*$", "i"), "");
-    return {cond:clean(it.cond), ind:clean(it.ind), d, f, cls:it.m && it.m.match ? "hit" : it.m && it.m.parsed ? "dim" : ""};
+    let ind = clean(it.ind);
+    if (!ind){ const m = d.match(/^([^：:]{1,48}?)\s*[：:]\s*(\S[\s\S]*)$/); if (m && !RE_DOSE.test(m[1])){ ind = m[1]; d = m[2]; } }
+    return {cond:clean(it.cond), ind, d, f, cls:it.m && it.m.match ? "hit" : it.m && it.m.parsed ? "dim" : ""};
   });
   const hasInd = rows.some(x => x.ind), nc = hasInd ? 3 : 2;
   let prev = null;
