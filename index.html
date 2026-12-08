@@ -366,8 +366,9 @@
   .det .seg.din{margin-left:4px;padding-left:9px;border-left:2px solid var(--line)}
   .det .seg.hit.din{border-left-color:var(--hit-line)}
   .det .seg .lab{color:var(--muted)}
-  .det .seg .dfq{margin-left:auto;padding-left:24px;font-weight:600;white-space:nowrap}
-  .det .seg{display:flex;align-items:baseline}
+  .det .seg{display:flex;align-items:baseline;gap:20px}
+  .det .seg > span:first-child{min-width:14em}
+  .det .seg .dfq{white-space:nowrap}
   .btbl td.bd .v .lab{color:var(--muted);font-weight:500}
   .btbl td.bd .v .dv{font-weight:700}
   .btbl td.bd.hit .v .lab{color:var(--hit-text);opacity:.75}
