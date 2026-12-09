@@ -361,6 +361,29 @@
   /* 排版：同一段文字盡量不換行（只在原文換行處斷行），只有備註這類長句才換行 */
   main{max-width:1760px}
   .btbl td.bd .v,.btbl td.nwc .v,.btbl .bsubc{white-space:pre}
+  .mcards{display:none}
+  @media (max-width:700px){
+    .tblwrap{display:none}
+    .mcards{display:block}
+    .mcard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+    .mcard .mhd{margin-bottom:6px}
+    .mcard .mhd .dn{font-weight:700;font-size:15px}
+    .mcard .mc1{font-weight:800;font-size:13.5px;margin-top:8px}
+    .mcard .mcc{font-size:12.5px;font-weight:800;color:var(--accent);margin-top:8px}
+    .mcard .ml{display:flex;gap:12px;align-items:baseline;padding:5px 6px;border-bottom:1px dashed var(--line)}
+    .mcard .ml.mi{margin-left:2px;border-left:2px solid var(--line)}
+    .mcard .ml .md{flex:1;min-width:0}
+    .mcard .ml .md .lab{color:var(--muted)}
+    .mcard .ml .md .dv{font-weight:700}
+    .mcard .ml .mf{white-space:nowrap;font-weight:600}
+    .mcard .ml.hit{background:var(--hit);color:var(--hit-text);border-left:3px solid var(--hit-line)}
+    .mcard .ml.dim{color:var(--muted)}
+    .mcard .ml.dim .dv{font-weight:600}
+    .mcard .mx{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:pre-wrap}
+    .mcard .mr{display:flex;gap:8px;font-size:13px;margin-top:6px;white-space:pre-wrap}
+    .mcard .mk{flex:0 0 auto;color:var(--muted);font-size:12px;min-width:5.5em}
+    .mcard .mk::after{content:"："}
+  }
   .det .dft{width:auto !important;min-width:0 !important;border-collapse:collapse;font-size:13.5px}
   .det .dft th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;padding:2px 22px 4px 8px;border-bottom:1px solid var(--line)}
   .det .dft td{padding:4px 22px 4px 8px;white-space:nowrap;border-bottom:1px dashed var(--line);vertical-align:top}
@@ -2584,7 +2607,32 @@ function subTable(rows, terms, L, renalOn, keepBand){
     });
     return `<tbody>${out}</tbody>`;
   }).join("");
-  return `<div class="tblwrap"><table class="btbl"><thead><tr><th>藥品 / 成分</th>${th}</tr></thead>${body}</table></div>`;
+  return `<div class="tblwrap"><table class="btbl"><thead><tr><th>藥品 / 成分</th>${th}</tr></thead>${body}</table></div>` + mobileCards(per, L, terms, renalOn);
+}
+/* 手機版（窄螢幕）：每個藥一張卡片，不用左右滑；寬螢幕仍用表格（CSS 切換） */
+function mobileCards(per, L, terms, renalOn){
+  const clean = v => String(v || "").replace(/[\u200b\u2063]/g, "").trim();
+  const lab = c => `<span class="mk">${esc(HEAD[c])}</span>`;
+  return `<div class="mcards">` + per.map(({r, items, common}) => {
+    const head = drugCell(r, terms).replace(/^<td class="drugcell">/, '<div class="mhd">').replace(/<\/td>\s*$/, "</div>");
+    const fqC = L.fq != null && common.includes(L.fq) && cell(r[L.fq]) && !cell(r[L.fq]).includes("\n") ? clean(r[L.fq]) : "";
+    const alOth = L.gen.filter(c => c !== L.main && c !== L.fq && !common.includes(c));
+    let prev1 = null, prev = null, lines = "";
+    items.forEach((x, i) => {
+      if (x.ind1 && x.ind1 !== prev1){ lines += `<div class="mc1">${esc(x.ind1)}</div>`; prev = null; }
+      prev1 = x.ind1 || prev1;
+      if (x.cond && x.cond !== prev) lines += `<div class="mcc">${esc(x.cond)}</div>`;
+      prev = x.cond;
+      const m = x.m || {match:false, parsed:false};
+      const cls = renalOn ? (m.match ? " hit" : (m.parsed ? " dim" : "")) : "";
+      const d = clean(x.vals[L.main]), f = L.fq != null && !common.includes(L.fq) ? clean(x.vals[L.fq]) : fqC;
+      const ex = alOth.map(c => clean(x.vals[c]) ? `<div class="mx">${lab(c)}${esc(clean(x.vals[c]))}</div>` : "").join("");
+      lines += `<div class="ml${cls}${x.cond ? " mi" : ""}"><div class="md">${d ? fmtDose(d) : '<span class="na">—</span>'}${ex}</div><div class="mf">${esc(f)}</div></div>`;
+    });
+    const com = common.filter(c => !(c === L.fq && fqC) && c !== L.main).map(c => cell(r[c]) ? `<div class="mr">${lab(c)}<span>${esc(clean(r[c]))}</span></div>` : "").join("");
+    const rest = L.rest.map(c => cell(r[c]) ? `<div class="mr">${lab(c)}<span>${esc(clean(r[c]))}</span></div>` : "").join("");
+    return `<div class="mcard">${head}${com}<div class="mls">${lines}</div>${rest}</div>`;
+  }).join("") + `</div>`;
 }
 
 /* i 說明浮窗：滑過顯示，點一下固定 */
