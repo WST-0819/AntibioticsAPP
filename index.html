@@ -491,11 +491,11 @@
   }
 
   /* ===== 複數查詢：釘選 ===== */
-  .pinbtn{font-size:11.5px;font-weight:700;padding:1px 9px;border-radius:99px;border:1px dashed var(--accent);
-    background:transparent;color:var(--accent);margin-left:6px;vertical-align:middle;line-height:1.5;white-space:nowrap}
+  /* 釘選鈕固定在藥名左上方 */
+  .pinbtn{display:table;font-size:11px;font-weight:700;padding:0 8px;border-radius:99px;border:1px dashed var(--accent);
+    background:transparent;color:var(--accent);margin:0 0 3px;line-height:1.6;white-space:nowrap}
   .pinbtn:hover{border-style:solid;background:var(--accent-soft)}
   .pinbtn.on{background:var(--accent);color:#fff;border-style:solid}
-  .prow .pinbtn{margin:2px 0 0;flex:none}
   .pinpop .pinbtn,#pmodal .pinbtn{display:none}
   .pinbox{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
   .pinhd{display:flex;align-items:center;gap:6px;padding:9px 12px;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}
@@ -2499,9 +2499,9 @@ function personalCards(list, terms){
   return list.map(r => {
     const s = synth(r), c = conclusion(r, s), k = r[0] + "|" + (r[2] || ""), on = PT_OPEN.has(k);
     return `<div class="drug pt open" data-k="${esc(k)}"><div class="dhead prow">
-      <div><div class="dn" style="font-size:16px">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}</div>
+      <div>${pinBtn(r)}<div class="dn" style="font-size:16px">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}</div>
       <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</div>
-      ${pinBtn(r)}</div>
+      </div>
       <div class="ptop">${c.main}</div>
       <div class="pbody"><div class="pmain"><div class="pflow">${c.side}</div></div>
       <div class="pside">${detailBlock(r, s).replace("<details class=\"det\">", "<details class=\"det\" open>")}
@@ -2511,7 +2511,7 @@ function personalCards(list, terms){
 }
 
 function drugCell(r, terms){
-  return `<td class="drugcell"><div class="dn">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}${pinBtn(r)}</div>
+  return `<td class="drugcell">${pinBtn(r)}<div class="dn">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}</div>
           <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</td>`;
 }
 function table(rows, g, terms){
