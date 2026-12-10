@@ -463,6 +463,43 @@
   @media (max-width:700px){.drug.pt .ptop .dl{grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:auto}}
   .drug.pt .pflow{padding:4px 16px 8px}
   .drug.pt.open .pside{padding-top:4px}
+
+  /* ===== 複數查詢：釘選 ===== */
+  .pinbtn{font-size:11.5px;font-weight:700;padding:1px 9px;border-radius:99px;border:1px dashed var(--accent);
+    background:transparent;color:var(--accent);margin-left:6px;vertical-align:middle;line-height:1.5;white-space:nowrap}
+  .pinbtn:hover{border-style:solid;background:var(--accent-soft)}
+  .pinbtn.on{background:var(--accent);color:#fff;border-style:solid}
+  .prow .pinbtn{margin:2px 0 0;flex:none}
+  .pinpop .pinbtn,#pmodal .pinbtn{display:none}
+  .pinbox{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+  .pinhd{display:flex;align-items:center;gap:6px;padding:9px 12px;font-size:14px;font-weight:600;border-bottom:1px solid var(--line)}
+  .pinhd .n{font-size:12px;color:var(--muted);font-weight:500}
+  .pinhd .grow{flex:1}
+  .pinhd button{padding:4px 10px;font-size:12px}
+  .pinhd button:disabled{opacity:.4;cursor:not-allowed}
+  .pinlist{max-height:min(320px,40vh);overflow:auto;padding:2px 8px 8px}
+  .pingh{font-size:10.5px;font-weight:800;letter-spacing:.04em;color:var(--muted);margin:8px 4px 2px;
+    display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .pingh::after{content:"";flex:1;border-top:1px solid var(--line)}
+  .pinit{display:flex;align-items:center;gap:4px;padding:4px 6px 4px 8px;border-radius:7px;font-size:13.5px;cursor:pointer}
+  .pinit:hover,.pinit.hov{background:var(--accent-soft)}
+  .pinit .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .pinit .x{border:0;background:none;padding:0 5px;color:var(--muted);font-size:13px}
+  .pinit .x:hover{color:var(--alert-line)}
+  .pinempty{font-size:12px;color:var(--muted);padding:8px 6px;line-height:1.6}
+  .pinpop{position:fixed;z-index:80;display:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;
+    box-shadow:0 12px 36px rgba(0,0,0,.25);overflow:auto;padding:10px 12px}
+  .pinpop .phd,.pmchips{font-size:11.5px;color:var(--muted);font-weight:700;margin:0 2px 8px}
+  .pinpop .drug,#pmodal .drug{margin-bottom:10px}
+  #pmodal{z-index:90}
+  #pmodal.on{align-items:flex-start;padding-top:4vh}   /* 靠上對齊：切換分頁時標題列不跳動 */
+  #pmodal .pbox{background:var(--bg);border:1px solid var(--line);border-radius:14px;width:min(1600px,100%);
+    max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  #pmodal .ptabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--line)}
+  #pmodal .pmbody{flex:1;overflow:auto;padding:12px 14px}
+  .pmchips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .pmchip{font-size:12px;font-weight:700;padding:2px 4px 2px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent)}
+  .pmchip button{border:0;background:none;color:inherit;padding:0 4px;font-size:12px}
 </style>
 </head>
 <body>
@@ -512,6 +549,11 @@
     </div>
   </div>
 
+  <div class="pinbox" id="pinbox">
+    <div class="pinhd">📌 已釘選<span class="n" id="pinn"></span><span class="grow"></span>
+      <button class="primary" id="pinall">完整資訊</button><button id="pinclr">清空</button></div>
+    <div class="pinlist" id="pinlist"></div>
+  </div>
 </aside>
 <section class="rside">
 <div class="rctl">
@@ -531,6 +573,16 @@
     <div id="toolbar"></div>
     <div class="dnote">在檔案的 TOOLS 設定表新增一筆，就會出現在這裡。</div>
   </div></div>
+</div>
+
+<div class="pinpop" id="pinpop"></div>
+<div class="modal" id="pmodal">
+  <div class="pbox">
+    <div class="mhead"><div class="mtitle">📌 釘選藥物完整資訊<span class="sub" id="pmctx" style="margin-left:10px;font-weight:500"></span></div>
+      <button id="pmclose">關閉 ✕</button></div>
+    <div class="ptabs" id="pmtabs"></div>
+    <div class="pmbody" id="pmbody"></div>
+  </div>
 </div>
 
 <div class="modal" id="xmodal">
@@ -1894,6 +1946,7 @@ function renderTabs(){
 
 /* ---------- 主畫面 ---------- */
 function render(){
+  pinRefresh();
   const q = document.getElementById("search").value.trim();
   const terms = q ? q.split(/\s+/) : [];
   const rows = filtered(terms);
@@ -2414,12 +2467,15 @@ function personal(rows, terms){
   const list = rows;
   const head = `<p class="hint">依 <b>${esc(ptLine())}</b> 比對。</p>`;
 
-  return head + list.map(r => {
+  return head + personalCards(list, terms);
+}
+function personalCards(list, terms){
+  return list.map(r => {
     const s = synth(r), c = conclusion(r, s), k = r[0] + "|" + (r[2] || ""), on = PT_OPEN.has(k);
     return `<div class="drug pt open" data-k="${esc(k)}"><div class="dhead prow">
       <div><div class="dn" style="font-size:16px">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}</div>
       <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</div>
-      </div>
+      ${pinBtn(r)}</div>
       <div class="ptop">${c.main}</div>
       <div class="pbody"><div class="pmain"><div class="pflow">${c.side}</div></div>
       <div class="pside">${detailBlock(r, s).replace("<details class=\"det\">", "<details class=\"det\" open>")}
@@ -2429,7 +2485,7 @@ function personal(rows, terms){
 }
 
 function drugCell(r, terms){
-  return `<td class="drugcell"><div class="dn">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}</div>
+  return `<td class="drugcell"><div class="dn">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}${pinBtn(r)}</div>
           <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</td>`;
 }
 function table(rows, g, terms){
@@ -2637,6 +2693,140 @@ function mobileCards(per, L, terms, renalOn){
   }).join("") + `</div>`;
 }
 
+/* =========================================================
+   複數查詢：釘選
+   查到的藥按「📌 釘選」→ 左側清單只列藥名（依查詢頁分組）；
+   滑過藥名＝浮出該頁的完整內容；「完整資訊」＝彈窗，依查詢頁分頁，同頁的藥放在一起。
+   內容一律用目前的病人資料重新產生。
+   ========================================================= */
+let PINS = [];   // {m: 查詢頁 MODE, t: 特殊族群名稱, k: 藥名|途徑}
+try{ PINS = JSON.parse(sessionStorage.getItem("abx_pins") || "[]") || []; }catch(e){ PINS = []; }
+const pinSave = () => { try{ sessionStorage.setItem("abx_pins", JSON.stringify(PINS)); }catch(e){} };
+const rowKey = r => r[0] + "|" + (r[2] || "");
+const rowOf = k => ROWS.find(r => rowKey(r) === k);
+// 特殊族群以名稱對回目前的分頁，試算表分類順序變動也不會錯位
+function pinMode(p){
+  if (p.m <= 0) return p.m;
+  const i = GROUPS.findIndex(g => g.title === p.t);
+  return i >= 0 ? i + 1 : null;
+}
+const modeName = m => m === 0 ? "基本資料 (成人)" : m === -1 ? "個人化建議" : (GROUPS[m - 1] ? GROUPS[m - 1].title : "");
+const pinIdx = (m, k) => PINS.findIndex(p => pinMode(p) === m && p.k === k);
+function pinBtn(r){
+  const on = pinIdx(MODE, rowKey(r)) >= 0;
+  return `<button class="pinbtn${on ? " on" : ""}" data-pk="${esc(rowKey(r))}" title="${on ? "取消釘選" : "釘選後可繼續查下一個藥"}">${on ? "✓ 已釘選" : "📌 釘選"}</button>`;
+}
+function togglePin(m, k){
+  const i = pinIdx(m, k);
+  if (i >= 0) PINS.splice(i, 1);
+  else PINS.push({m, t: m > 0 && GROUPS[m - 1] ? GROUPS[m - 1].title : "", k});
+  pinSave(); render();
+}
+// 有效的釘選（資料已載入、分頁與藥品都還在），依 基本資料 → 特殊族群 → 個人化建議 排序
+function pinLive(){
+  return PINS.map((p, i) => ({p, i, m: pinMode(p), r: rowOf(p.k)})).filter(x => x.m != null && x.r);
+}
+function pinModes(live){
+  const ms = [...new Set(live.map(x => x.m))];
+  const ord = m => m === -1 ? 1e6 : m;
+  return ms.sort((a, b) => ord(a) - ord(b));
+}
+function renderFor(m, rows){
+  const save = MODE; MODE = m;
+  try{
+    if (m === -1) return ptReady()
+      ? `<p class="hint">依 <b>${esc(ptLine())}</b> 比對。</p>` + personalCards(rows, [])
+      : `<div class="pinempty">尚未填寫病人資料，無法產生個人化建議。</div>`;
+    if (m === 0) return cards(rows, []);
+    return table(rows, GROUPS[m - 1], []);
+  } finally { MODE = save; }
+}
+function pinRefresh(){
+  const live = pinLive(), list = document.getElementById("pinlist");
+  document.getElementById("pinn").textContent = live.length ? `（${live.length}）` : "";
+  document.getElementById("pinall").disabled = !live.length;
+  document.getElementById("pinclr").disabled = !PINS.length;
+  if (!live.length){
+    list.innerHTML = `<div class="pinempty">${PINS.length && !ROWS.length ? "資料載入中…" : "查詢結果按「📌 釘選」後會列在這裡，可繼續查下一個藥。<br>滑過藥名可預覽，按「完整資訊」可一起檢視。"}</div>`;
+  } else {
+    list.innerHTML = pinModes(live).map(m => `<div class="pingh">${esc(modeName(m))}</div>` +
+      live.filter(x => x.m === m).map(x => `<div class="pinit" data-pi="${x.i}">
+        <span class="nm" title="${esc(x.r[1] || "")}">${esc(x.r[0])}${x.r[2] ? `<span class="rt">${esc(x.r[2])}</span>` : ""}</span>
+        <button class="x" data-px="${x.i}" title="取消釘選">✕</button></div>`).join("")).join("");
+  }
+  if (document.getElementById("pmodal").classList.contains("on")) renderPinModal();
+}
+
+/* 滑過預覽 */
+let _popT = null;
+const pop = document.getElementById("pinpop");
+function hidePop(){ pop.style.display = "none"; document.querySelectorAll(".pinit.hov").forEach(e => e.classList.remove("hov")); }
+function showPop(el){
+  clearTimeout(_popT);
+  const p = PINS[+el.dataset.pi]; if (!p) return;
+  const m = pinMode(p), r = rowOf(p.k); if (m == null || !r) return;
+  const side = document.querySelector(".lside").getBoundingClientRect();
+  const left = side.right + 10, w = Math.min(1200, innerWidth - left - 64);
+  if (w < 420){ hidePop(); return; }      // 窄螢幕不預覽，點藥名開完整資訊
+  document.querySelectorAll(".pinit.hov").forEach(e => e.classList.remove("hov"));
+  el.classList.add("hov");
+  pop.innerHTML = `<div class="phd">${esc(modeName(m))}・點藥名可開啟完整資訊</div>` + renderFor(m, [r]);
+  pop.style.width = w + "px"; pop.style.left = left + "px"; pop.style.maxHeight = (innerHeight - 24) + "px";
+  pop.style.display = "block";
+  const ir = el.getBoundingClientRect(), h = pop.offsetHeight;
+  let top = ir.top - 12; if (top + h > innerHeight - 12) top = innerHeight - h - 12;
+  pop.style.top = Math.max(12, top) + "px";
+}
+const popLater = () => { clearTimeout(_popT); _popT = setTimeout(hidePop, 220); };
+document.getElementById("pinlist").addEventListener("mouseover", e => {
+  const it = e.target.closest(".pinit"); if (it && !it.classList.contains("hov")) showPop(it); else if (it) clearTimeout(_popT);
+});
+document.getElementById("pinlist").addEventListener("mouseleave", popLater);
+pop.addEventListener("mouseenter", () => clearTimeout(_popT));
+pop.addEventListener("mouseleave", popLater);
+
+/* 完整資訊彈窗：依查詢頁分頁 */
+let PM_TAB = null;
+function openPins(m){
+  const ms = pinModes(pinLive()); if (!ms.length) return;
+  PM_TAB = m != null ? m : (ms.includes(MODE) ? MODE : ms[0]);
+  hidePop();
+  document.getElementById("pmodal").classList.add("on");
+  renderPinModal();
+  document.getElementById("pmbody").scrollTop = 0;
+}
+function closePins(){ document.getElementById("pmodal").classList.remove("on"); }
+function renderPinModal(){
+  const live = pinLive(), ms = pinModes(live);
+  if (!ms.length){ closePins(); return; }
+  if (!ms.includes(PM_TAB)) PM_TAB = ms[0];
+  document.getElementById("pmctx").textContent = ptReady() ? "依 " + ptLine() + " 比對" : "";
+  document.getElementById("pmtabs").innerHTML = ms.map(m =>
+    `<button class="tab${m === PM_TAB ? " on" : ""}" data-pm="${m}">${esc(modeName(m))}（${live.filter(x => x.m === m).length}）</button>`).join("");
+  const here = live.filter(x => x.m === PM_TAB);
+  document.getElementById("pmbody").innerHTML =
+    `<div class="pmchips">${here.map(x => `<span class="pmchip">${esc(x.r[0])}${x.r[2] ? " " + esc(x.r[2]) : ""}<button data-px="${x.i}" title="取消釘選">✕</button></span>`).join("")}</div>` +
+    renderFor(PM_TAB, here.map(x => x.r));
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest(".pinbtn");
+  if (b){ e.preventDefault(); togglePin(MODE, b.dataset.pk); return; }
+  const x = e.target.closest("[data-px]");
+  if (x){ e.stopPropagation(); PINS.splice(+x.dataset.px, 1); pinSave(); hidePop(); render(); return; }
+  const it = e.target.closest(".pinit");
+  if (it){ const p = PINS[+it.dataset.pi]; if (p) openPins(pinMode(p)); return; }
+  const t = e.target.closest("#pmtabs [data-pm]");
+  if (t){ PM_TAB = +t.dataset.pm; renderPinModal(); document.getElementById("pmbody").scrollTop = 0; return; }
+  if (e.target.id === "pinall") openPins();
+  else if (e.target.id === "pinclr"){ PINS = []; pinSave(); hidePop(); render(); }
+  else if (e.target.id === "pmclose" || e.target.id === "pmodal") closePins();
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !document.getElementById("xmodal").classList.contains("on")) closePins();
+});
+addEventListener("scroll", e => { if (!pop.contains(e.target)) hidePop(); }, true);
+
 /* i 說明浮窗：滑過顯示，點一下固定 */
 (function(){
   const tip = document.getElementById("tip"); let pinned = null;
@@ -2662,6 +2852,7 @@ document.getElementById("search").oninput = render;
 renderTools();
 ptLoad(); ptBind(); ptRender();
 MODE = 0;
+pinRefresh();
 
 try{
   const c = JSON.parse(localStorage.getItem("abx_cache") || "null");
