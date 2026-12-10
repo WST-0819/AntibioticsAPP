@@ -464,6 +464,32 @@
   .drug.pt .pflow{padding:4px 16px 8px}
   .drug.pt.open .pside{padding-top:4px}
 
+  /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
+  @media (max-width:700px){
+    .drug.pt .pbody{grid-template-columns:minmax(0,1fr)}
+    .drug.pt .pmain,.drug.pt .pside{min-width:0}
+    .drug.pt .dtab{width:100%}
+    .drug.pt .dtab th,.drug.pt .dtab td{white-space:pre-line;word-break:break-word;padding-right:14px}
+    .drug.pt .dtab td.cdz,.drug.pt .dtab td.cnote{min-width:0}
+    /* 劑量｜頻率：一行放不下時頻率換到下一行，不擠壓劑量 */
+    .drug.pt .wls{display:block}
+    .drug.pt .wls .wl{display:flex;flex-wrap:wrap;column-gap:14px;row-gap:0;margin-bottom:3px}
+    .drug.pt .wls .wd{flex:1 1 auto;min-width:0;word-break:break-word}
+    .drug.pt .wls .wf{white-space:normal}
+    /* 判讀流程表：項目＋採用 一行，內容整列放下面 */
+    .drug.pt .stage table.ctab tr{display:grid;grid-template-columns:auto 1fr;column-gap:10px;border-bottom:1px solid var(--line)}
+    .drug.pt .stage table.ctab tr:last-child{border-bottom:0}
+    .drug.pt .stage table.ctab td{border-bottom:0}
+    .drug.pt .stage table.ctab td.kk,.drug.pt .stage table.ctab td.jj{width:auto;padding-bottom:0}
+    .drug.pt .stage table.ctab td.vv{grid-column:1/-1}
+    .drug.pt .stage table.ctab td.srccol{display:none}
+    .drug.pt .ctab td{word-break:break-word}
+    .drug.pt .stage{padding-left:16px}
+    .drug.pt .det .dft{width:100% !important}
+    .drug.pt .det .dft th,.drug.pt .det .dft td{white-space:normal;padding-right:10px}
+    .drug.pt .concl .cmods{padding-left:12px}
+  }
+
   /* ===== 複數查詢：釘選 ===== */
   .pinbtn{font-size:11.5px;font-weight:700;padding:1px 9px;border-radius:99px;border:1px dashed var(--accent);
     background:transparent;color:var(--accent);margin-left:6px;vertical-align:middle;line-height:1.5;white-space:nowrap}
