@@ -490,6 +490,14 @@
   #costmodal .ctab2 tr:last-child td{border-bottom:0}
   #costmodal .ctab2 .n{text-align:right;white-space:nowrap;padding-right:0}
   #costmodal .ctab2 th.n{padding-right:0}
+  #costmodal .cit{padding:10px 0;border-bottom:1px solid var(--line)}
+  #costmodal .cit:last-of-type{border-bottom:0}
+  #costmodal .cih{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:14px;font-weight:700;margin-bottom:4px}
+  #costmodal .cih b{font-weight:800}
+  #costmodal .cir{display:flex;justify-content:space-between;font-size:14px;line-height:1.7;padding-left:10px}
+  #costmodal .cir span{color:var(--muted);font-weight:600}
+  #costmodal .cir b{font-weight:800;font-variant-numeric:tabular-nums}
+  #costmodal .cna{font-size:12.5px;color:var(--muted);font-weight:600}
   #costmodal .costnote{font-size:12px;color:var(--muted);margin-top:10px;white-space:pre-line;line-height:1.6}
   @media (max-width:700px){
     .dtab .cc{display:none}
@@ -2201,10 +2209,11 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
     if (cost.none) costM = `<div class="costna">藥價表無此品項</div>`;
     else {
       // 手機版：只留一顆「$ 每日藥費」按鈕，點開彈窗看明細
-      const det = `<table class="ctab2"><thead><tr><th>耗用量</th><th class="n">健保價</th><th class="n">自費價</th></tr></thead><tbody>` +
-        [...cost.load, ...cost.main].map(x => `<tr><td>${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
-          (x.na ? `<td></td><td></td>` : `<td class="n">${esc(x.nhi)}</td><td class="n">${esc(x.self)}</td>`) + `</tr>`).join("") +
-        `</tbody></table>` + (cost.tip ? `<div class="costnote">${esc(cost.tip)}</div>` : "");
+      // 手機窄：每個劑量一張小卡，項目／耗用量一行，健保、自費各自一行（範圍金額不會擠在一起）
+      const det = [...cost.load, ...cost.main].map(x => `<div class="cit"><div class="cih"><span>${esc(x.lab)}</span>` +
+          (x.na ? `<span class="cna">${esc(x.na)}</span>` : `<b>${esc(x.q)}</b>`) + `</div>` +
+          (x.na ? "" : `<div class="cir"><span>健保</span><b>${esc(x.nhi)}</b></div><div class="cir"><span>自費</span><b>${esc(x.self)}</b></div>`) + `</div>`).join("") +
+        (cost.tip ? `<div class="costnote">${esc(cost.tip)}</div>` : "");
       costM = `<button class="costbtn" data-cost="${esc(det)}">$ 每日藥費</button>`;
     }
   }
