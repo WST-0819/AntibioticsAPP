@@ -2425,7 +2425,7 @@ function costData(r, rows, dw){
   if (!prs.length) return {none:true};
   const used = new Set(), how = new Set();
   const labOf = (l, def) => { const t = l.replace(/^[^｜]*｜/, ""); const m = t.match(/^([^：:]{1,30})[：:]/); return m ? m[1].trim() : def; };
-  const one = (l, f, once) => ({...one0(l, f, once), lab: once ? labOf(l, "負荷劑量") + "（單次）" : labOf(l, "維持劑量")});
+  const one = (l, f, once) => ({...one0(l, f, once), lab: once ? labOf(l, "負荷劑量") : labOf(l, "維持劑量")});
   const one0 = (l, f, once) => {
     const d = parseDose(l, dw);
     if (!d) return {na:"劑量無法換算"};
