@@ -465,19 +465,11 @@
   .drug.pt.open .pside{padding-top:4px}
 
   /* ===== 每日藥費估算：沿用 dtab（建議劑量表）樣式，只多上方間距 ===== */
-  .costbox{margin-top:14px;padding-top:10px;border-top:1px dashed color-mix(in srgb,var(--hit-line) 70%,transparent);color:var(--hit-text)}
-  .costbox .costt{font-size:13px;font-weight:800;margin-bottom:4px}
-  table.ctab2{border-collapse:collapse;width:auto;min-width:0;background:transparent;margin:0}
-  .ctab2 th{position:static;background:transparent;text-align:left;font-size:12px;font-weight:700;color:var(--hit-text);opacity:.75;
-    padding:0 28px 5px 0;white-space:nowrap;border:0;border-bottom:1px solid var(--hit-line)}
-  .ctab2 td{font-size:14px;font-weight:700;line-height:1.45;color:var(--hit-text);padding:5px 28px 5px 0;vertical-align:top;
-    border:0;border-bottom:1px solid color-mix(in srgb,var(--hit-line) 45%,transparent)}
-  .ctab2 tbody tr:last-child td{border-bottom:0}
-  .ctab2 th:last-child,.ctab2 td:last-child{padding-right:0}
-  .ctab2 .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .ctab2 tr:nth-child(even){background:transparent}
-  .costbox .cna{font-size:13px;font-weight:600;opacity:.7}
-  @media (max-width:700px){ table.ctab2{width:100%} .ctab2 th,.ctab2 td{padding-right:10px} }
+  .dtab tr.costt td{padding:16px 0 6px;font-size:13px;font-weight:800;white-space:nowrap;border-bottom:0}
+  .dtab tr.costhd th{padding-top:0}
+  .dtab tr.costr td{font-size:14px;font-weight:700;padding-top:5px;padding-bottom:5px;white-space:nowrap}
+  .dtab tbody tr.costr:last-child td{border-bottom:0}
+  .dtab tr.costr .cna{font-size:13px;font-weight:600;opacity:.7}
 
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
@@ -2161,18 +2153,22 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
       body += `<tr>` + cols.map((c, i) => `<td${c.calc ? ' class="wc"' : ""}>${i === dIdx ? lab : ""}${esc(vals[i])}</td>`).join("") + `</tr>`;
     }
   }
-  // 每日藥費估算：劑量表下方獨立區塊（自己的表，不影響劑量表欄寬）
+  // 每日藥費估算：同一張表的下半部（獨立標題、較小字），健保價對齊頻率欄、自費價在下一欄
   let costH = "";
   if (cost){
     const tipH = cost.tip ? `<span class="tipi" data-tip="${esc(cost.tip)}">i</span>` : "";
-    const rowsH = cost.none ? "" : [...cost.load, ...cost.main].map(x => `<tr><td>${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
-      (x.na ? `<td></td><td></td>` : `<td class="n">${esc(x.nhi)}</td><td class="n">${esc(x.self)}</td>`) + `</tr>`).join("");
-    costH = `<div class="costbox"><div class="costt">每日藥費估算${tipH}</div>` +
-      (cost.none ? `<div class="cna">藥價表無此品項</div>`
-        : `<table class="ctab2"><thead><tr><th>耗用量</th><th class="n">健保價</th><th class="n">自費價</th></tr></thead><tbody>${rowsH}</tbody></table>`) + `</div>`;
+    let fIdx = cols.findIndex(c => /頻率/.test(c.k)); if (fIdx < 1) fIdx = Math.max(1, cols.length);
+    const total = Math.max(cols.length, fIdx + 2);
+    costH += `<tr class="costt"><td colspan="${total}">每日藥費估算${tipH}</td></tr>`;
+    if (cost.none) costH += `<tr class="costr"><td colspan="${total}"><span class="cna">藥價表無此品項</span></td></tr>`;
+    else {
+      costH += `<tr class="costhd"><th colspan="${fIdx}">耗用量</th><th>健保價</th><th>自費價</th></tr>`;
+      costH += [...cost.load, ...cost.main].map(x => `<tr class="costr"><td colspan="${fIdx}">${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
+        (x.na ? `<td></td><td></td>` : `<td>${esc(x.nhi)}</td><td>${esc(x.self)}</td>`) + `</tr>`).join("");
+    }
   }
-  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>` +
-    (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + costH + `</div>`;
+  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}${costH}</tbody></table>` +
+    (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + `</div>`;
 }
 
 /* ---------- 肥胖：劑量體重 ----------
