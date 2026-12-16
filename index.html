@@ -470,6 +470,26 @@
   .dtab tr.costr td{font-size:14px;font-weight:700;padding-top:5px;padding-bottom:5px;white-space:nowrap}
   .dtab tbody tr.costr:last-child td{border-bottom:0}
   .dtab tr.costr .cna{font-size:13px;font-weight:600;opacity:.7}
+  /* 手機版藥費：按鈕＋彈窗 */
+  .costbtn{display:none;margin-top:10px;font-size:13px;font-weight:800;padding:5px 12px;border-radius:99px;
+    border:1px solid var(--hit-line);background:transparent;color:var(--hit-text)}
+  #costmodal{z-index:95}
+  #costmodal .cbox{background:var(--card);border-radius:14px;width:min(520px,100%);max-height:85vh;overflow:auto;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  #costmodal .chd{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:15px;font-weight:800}
+  #costmodal .chd button{margin-left:auto;padding:4px 10px;font-size:13px}
+  #costmodal table.ctab2{border-collapse:collapse;width:100%;min-width:0;background:transparent;margin:0}
+  #costmodal .ctab2 th{position:static;background:transparent;color:inherit}
+  #costmodal .ctab2 tr,#costmodal .ctab2 tr:nth-child(even){background:transparent}
+  #costmodal .ctab2 th{font-size:12px;font-weight:700;opacity:.75;text-align:left;padding:0 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+  #costmodal .ctab2 td{font-size:14px;font-weight:700;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+  #costmodal .ctab2 tr:last-child td{border-bottom:0}
+  #costmodal .ctab2 .n{text-align:right;white-space:nowrap;padding-right:0}
+  #costmodal .ctab2 th.n{padding-right:0}
+  #costmodal .costnote{font-size:12px;color:var(--muted);margin-top:10px;white-space:pre-line;line-height:1.6}
+  @media (max-width:700px){
+    .dtab tr.costt,.dtab tr.costhd,.dtab tr.costr{display:none}
+    .costbtn{display:inline-block}
+  }
 
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
@@ -537,6 +557,7 @@
 </head>
 <body>
 <div id="tip"></div>
+<div class="modal" id="costmodal"><div class="cbox"><div class="chd"><span id="costttl">每日藥費估算</span><button id="costclose">關閉 ✕</button></div><div id="costbody"></div></div></div>
 <header>
  <div class="wrap">
   <div class="hrow titlerow">
@@ -2154,7 +2175,7 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
     }
   }
   // 每日藥費估算：同一張表的下半部（獨立標題、較小字），健保價對齊頻率欄、自費價在下一欄
-  let costH = "";
+  let costH = "", costM = "";
   if (cost){
     const tipH = cost.tip ? `<span class="tipi" data-tip="${esc(cost.tip)}">i</span>` : "";
     let fIdx = cols.findIndex(c => /頻率/.test(c.k)); if (fIdx < 1) fIdx = Math.max(1, cols.length);
@@ -2162,13 +2183,19 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
     costH += `<tr class="costt"><td colspan="${total}">每日藥費估算${tipH}</td></tr>`;
     if (cost.none) costH += `<tr class="costr"><td colspan="${total}"><span class="cna">藥價表無此品項</span></td></tr>`;
     else {
+      // 手機版：只留一顆「$ 每日藥費」按鈕，點開彈窗看明細
+      const det = `<table class="ctab2"><thead><tr><th>耗用量</th><th class="n">健保價</th><th class="n">自費價</th></tr></thead><tbody>` +
+        [...cost.load, ...cost.main].map(x => `<tr><td>${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
+          (x.na ? `<td></td><td></td>` : `<td class="n">${esc(x.nhi)}</td><td class="n">${esc(x.self)}</td>`) + `</tr>`).join("") +
+        `</tbody></table>` + (cost.tip ? `<div class="costnote">${esc(cost.tip)}</div>` : "");
+      costM = `<button class="costbtn" data-cost="${esc(det)}">$ 每日藥費</button>`;
       costH += `<tr class="costhd"><th colspan="${fIdx}">耗用量</th><th>健保價</th><th>自費價</th></tr>`;
       costH += [...cost.load, ...cost.main].map(x => `<tr class="costr"><td colspan="${fIdx}">${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
         (x.na ? `<td></td><td></td>` : `<td>${esc(x.nhi)}</td><td>${esc(x.self)}</td>`) + `</tr>`).join("");
     }
   }
   return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}${costH}</tbody></table>` +
-    (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + `</div>`;
+    (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + costM + `</div>`;
 }
 
 /* ---------- 肥胖：劑量體重 ----------
@@ -3041,6 +3068,19 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape" && !document.getElementById("xmodal").classList.contains("on")) closePins();
 });
 addEventListener("scroll", e => { if (!pop.contains(e.target)) hidePop(); }, true);
+
+/* 手機版每日藥費彈窗 */
+document.addEventListener("click", e => {
+  const b = e.target.closest(".costbtn");
+  if (b){
+    const card = b.closest(".drug"), nm = card && card.querySelector(".dn");
+    let t = ""; if (nm){ const c = nm.cloneNode(true); c.querySelectorAll(".rt,.pinbtn").forEach(x => x.remove()); t = c.textContent.trim(); }
+    document.getElementById("costttl").textContent = t || "每日藥費估算";
+    document.getElementById("costbody").innerHTML = b.dataset.cost;
+    document.getElementById("costmodal").classList.add("on"); return;
+  }
+  if (e.target.id === "costclose" || e.target.id === "costmodal") document.getElementById("costmodal").classList.remove("on");
+});
 
 /* i 說明浮窗：滑過顯示，點一下固定 */
 (function(){
