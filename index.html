@@ -2334,10 +2334,12 @@ function parsePrice(raw){
   const hi = raw.findIndex(r => (r || []).some(c => /規格/.test(c)));
   if (hi < 0){ PRICES = []; return; }
   const h = raw[hi].map(c => String(c || "").trim());
-  const col = re => h.findIndex(c => re.test(c));
-  const cOrd = col(/醫囑/), cSpec = col(/規格|含量/), cAcc = col(/劑量累計/), cLim = col(/累積時間/),
-        cUnit = col(/給藥單位/), cNhi = col(/健保/), cSelf = col(/自費/);
-  const cEn = h.findIndex((c, i) => !c && i !== cOrd);
+  // 數字欄（健保價、自費價、累積時間）的標題列會被 Google 依欄位型別讀成空白 → 找不到標題時用固定欄位位置
+  // 預設版面：英文品名｜醫囑名稱｜規格/含量｜劑量累計｜累積時間限制｜給藥單位｜健保價｜自費價
+  const col = (re, def) => { const i = h.findIndex(c => re.test(c)); return i >= 0 ? i : def; };
+  const cOrd = col(/醫囑/, 1), cSpec = col(/規格|含量/, 2), cAcc = col(/劑量累計/, 3), cLim = col(/累積時間/, 4),
+        cUnit = col(/給藥單位/, 5), cNhi = col(/健保/, 6), cSelf = col(/自費/, 7);
+  const cEn = cOrd > 0 ? cOrd - 1 : -1;
   const num = v => { const x = parseFloat(String(v || "").replace(/[,$\s]/g, "")); return isFinite(x) ? x : null; };
   PRICES = raw.slice(hi + 1).map(r => ({
     en: cEn >= 0 ? (r[cEn] || "").trim() : "", ord: (r[cOrd] || "").trim(), spec: (r[cSpec] || "").trim(),
