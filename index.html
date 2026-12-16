@@ -464,15 +464,17 @@
   .drug.pt .pflow{padding:4px 16px 8px}
   .drug.pt.open .pside{padding-top:4px}
 
-  /* ===== 每日藥費估算（劑量表最後幾列，與上方欄位對齊） ===== */
-  .dtab tr.costh td{padding-top:12px;font-size:12px;font-weight:700;opacity:.75;border-top:1px dashed color-mix(in srgb,currentColor 30%,transparent);border-bottom:0}
-  .dtab tr.costh .cna{margin-left:10px;font-weight:600}
-  .dtab tr.costr td{padding-top:2px;vertical-align:top}
-  .dtab .cq{font-weight:800;font-size:14px}
-  .dtab .cp{font-size:12.5px;font-weight:600;line-height:1.5;white-space:nowrap}
-  .dtab .cp i{font-style:normal;opacity:.6;margin-right:6px;font-size:11.5px}
-  .dtab .csp{height:6px}
-  .dtab .cna{font-size:12px;font-weight:600;opacity:.7}
+  /* ===== 每日藥費估算（劑量表下方小表） ===== */
+  table.ctb{border-collapse:collapse;min-width:0;width:auto;margin-top:12px;font-size:13.5px}
+  .ctb th{font-size:12px;font-weight:700;opacity:.75;text-align:left;padding:4px 22px 4px 0;white-space:nowrap;
+    border-top:1px dashed color-mix(in srgb,currentColor 30%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
+  .ctb td{padding:5px 22px 5px 0;vertical-align:top;font-weight:600}
+  .ctb .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ctb th:last-child,.ctb td:last-child{padding-right:0}
+  .ctb .cl{font-weight:600;opacity:.85}
+  .ctb b{font-weight:800}
+  .ctb .cna{font-size:12px;opacity:.7}
+  @media (max-width:700px){ table.ctb{width:100%} .ctb th,.ctb td{padding-right:10px} }
 
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
@@ -2154,17 +2156,16 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
       body += `<tr>` + cols.map((c, i) => `<td${c.calc ? ' class="wc"' : ""}>${i === dIdx ? lab : ""}${esc(vals[i])}</td>`).join("") + `</tr>`;
     }
   }
-  // 每日藥費估算：與上方欄位對齊（負荷劑量欄下放負荷、劑量欄下放維持）
+  // 每日藥費估算：劑量表下方獨立小表（項目：耗用量｜健保價｜自費價）
+  let costH = "";
   if (cost){
-    const lIdx = cols.findIndex(c => /負荷|速效/.test(c.k));
-    const cellH = arr => arr.map(x => x.na ? `<div class="cna">${esc(x.na)}</div>`
-      : `<div class="cq">${esc(x.q)}</div><div class="cp"><i>健保</i>${esc(x.nhi)}</div><div class="cp"><i>自費</i>${esc(x.self)}</div>`).join(`<div class="csp"></div>`);
     const tipH = cost.tip ? `<span class="tipi" data-tip="${esc(cost.tip)}">i</span>` : "";
-    body += `<tr class="costh"><td colspan="${cols.length}">每日藥費估算${tipH}${cost.none ? `<span class="cna">藥價表無此品項</span>` : ""}</td></tr>`;
-    if (!cost.none) body += `<tr class="costr">` + cols.map((c, i) =>
-      `<td>${i === lIdx && cost.load.length ? cellH(cost.load) : i === dIdx && cost.main.length ? cellH(cost.main) : ""}</td>`).join("") + `</tr>`;
+    const rowsH = cost.none ? `<tr><td colspan="3" class="cna">藥價表無此品項</td></tr>`
+      : [...cost.load, ...cost.main].map(x => `<tr><td><span class="cl">${esc(x.lab)}：</span>${x.na ? `<span class="cna">${esc(x.na)}</span>` : `<b>${esc(x.q)}</b>`}</td>` +
+          (x.na ? `<td></td><td></td>` : `<td class="n">${esc(x.nhi)}</td><td class="n">${esc(x.self)}</td>`) + `</tr>`).join("");
+    costH = `<table class="ctb"><thead><tr><th>每日藥費估算${tipH}</th><th class="n">健保價</th><th class="n">自費價</th></tr></thead><tbody>${rowsH}</tbody></table>`;
   }
-  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>` +
+  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>` + costH +
     (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + `</div>`;
 }
 
@@ -2418,7 +2419,9 @@ function costData(r, rows, dw){
   const prs = priceRows(r);
   if (!prs.length) return {none:true};
   const used = new Set(), how = new Set();
-  const one = (l, f, once) => {
+  const labOf = (l, def) => { const t = l.replace(/^[^｜]*｜/, ""); const m = t.match(/^([^：:]{1,30})[：:]/); return m ? m[1].trim() : def; };
+  const one = (l, f, once) => ({...one0(l, f, once), lab: once ? labOf(l, "負荷劑量") + "（單次）" : labOf(l, "維持劑量")});
+  const one0 = (l, f, once) => {
     const d = parseDose(l, dw);
     if (!d) return {na:"劑量無法換算"};
     if (d.kgNA) return {na:"需體重"};
