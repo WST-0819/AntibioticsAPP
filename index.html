@@ -464,18 +464,15 @@
   .drug.pt .pflow{padding:4px 16px 8px}
   .drug.pt.open .pside{padding-top:4px}
 
-  /* ===== 藥費估算（個人化建議劑量框下方） ===== */
-  .cost{margin-top:10px;padding-top:8px;border-top:1px dashed color-mix(in srgb,currentColor 25%,transparent);font-size:13px}
-  .cost .ch{font-weight:800;font-size:13px;margin-bottom:4px}
-  .cost .ch span{font-weight:600;opacity:.7;margin-left:8px;font-size:12px}
-  .cost table{border-collapse:collapse;min-width:0;width:auto}
-  .cost th{font-size:11.5px;font-weight:700;opacity:.7;text-align:left;padding:2px 14px 2px 0;white-space:nowrap}
-  .cost td{padding:2px 14px 2px 0;vertical-align:top;font-weight:600}
-  .cost td.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
-  .cost td.k{white-space:nowrap}
-  .cost .cna{opacity:.7;font-weight:600}
-  .cost .cft{font-size:11.5px;opacity:.7;margin-top:3px;line-height:1.5}
-  @media (max-width:700px){ .cost table{width:100%} .cost th,.cost td{padding-right:8px} }
+  /* ===== 每日藥費估算（劑量表最後幾列，與上方欄位對齊） ===== */
+  .dtab tr.costh td{padding-top:12px;font-size:12px;font-weight:700;opacity:.75;border-top:1px dashed color-mix(in srgb,currentColor 30%,transparent);border-bottom:0}
+  .dtab tr.costh .cna{margin-left:10px;font-weight:600}
+  .dtab tr.costr td{padding-top:2px;vertical-align:top}
+  .dtab .cq{font-weight:800;font-size:14px}
+  .dtab .cp{font-size:12.5px;font-weight:600;line-height:1.5;white-space:nowrap}
+  .dtab .cp i{font-style:normal;opacity:.6;margin-right:6px;font-size:11.5px}
+  .dtab .csp{height:6px}
+  .dtab .cna{font-size:12px;font-weight:600;opacity:.7}
 
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
@@ -2065,7 +2062,7 @@ function eiHint(r, s, p){
   const b = es.base ? rowsOK(es.base.rows) : [];
   return b.length ? {off:false, rows:b, adj:""} : NA;
 }
-function doseLines(rows, dw, ei, keepBand, peds){
+function doseLines(rows, dw, ei, keepBand, peds, cost){
   rows = (rows || []).filter(x => !x.none && x.v && x.v !== "—");
   if (!rows.length) return `<div class="cdose">—</div>`;
   // 表格：欄＝項目（劑量／目前體重換算／頻率…）。各欄行數一致（如 一般感染／嚴重感染 對 Q12H／Q8H）才逐行分列加格線；
@@ -2156,6 +2153,16 @@ function doseLines(rows, dw, ei, keepBand, peds){
       ei.rows.filter(x => !used.has(x)).forEach(x => { vals[dIdx] += (vals[dIdx] ? "\n" : "") + x.k + "：" + x.v; });
       body += `<tr>` + cols.map((c, i) => `<td${c.calc ? ' class="wc"' : ""}>${i === dIdx ? lab : ""}${esc(vals[i])}</td>`).join("") + `</tr>`;
     }
+  }
+  // 每日藥費估算：與上方欄位對齊（負荷劑量欄下放負荷、劑量欄下放維持）
+  if (cost){
+    const lIdx = cols.findIndex(c => /負荷|速效/.test(c.k));
+    const cellH = arr => arr.map(x => x.na ? `<div class="cna">${esc(x.na)}</div>`
+      : `<div class="cq">${esc(x.q)}</div><div class="cp"><i>健保</i>${esc(x.nhi)}</div><div class="cp"><i>自費</i>${esc(x.self)}</div>`).join(`<div class="csp"></div>`);
+    const tipH = cost.tip ? `<span class="tipi" data-tip="${esc(cost.tip)}">i</span>` : "";
+    body += `<tr class="costh"><td colspan="${cols.length}">每日藥費估算${tipH}${cost.none ? `<span class="cna">藥價表無此品項</span>` : ""}</td></tr>`;
+    if (!cost.none) body += `<tr class="costr">` + cols.map((c, i) =>
+      `<td>${i === lIdx && cost.load.length ? cellH(cost.load) : i === dIdx && cost.main.length ? cellH(cost.main) : ""}</td>`).join("") + `</tr>`;
   }
   return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>` +
     (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + `</div>`;
@@ -2334,12 +2341,17 @@ function parsePrice(raw){
   const hi = raw.findIndex(r => (r || []).some(c => /規格/.test(c)));
   if (hi < 0){ PRICES = []; return; }
   const h = raw[hi].map(c => String(c || "").trim());
-  // 數字欄（健保價、自費價、累積時間）的標題列會被 Google 依欄位型別讀成空白 → 找不到標題時用固定欄位位置
-  // 預設版面：英文品名｜醫囑名稱｜規格/含量｜劑量累計｜累積時間限制｜給藥單位｜健保價｜自費價
-  const col = (re, def) => { const i = h.findIndex(c => re.test(c)); return i >= 0 ? i : def; };
-  const cOrd = col(/醫囑/, 1), cSpec = col(/規格|含量/, 2), cAcc = col(/劑量累計/, 3), cLim = col(/累積時間/, 4),
-        cUnit = col(/給藥單位/, 5), cNhi = col(/健保/, 6), cSelf = col(/自費/, 7);
-  const cEn = cOrd > 0 ? cOrd - 1 : -1;
+  // 數字欄（累積時間、健保價、自費價）的標題會被 Google 依欄位型別讀成空白 → 依相鄰文字欄推位置
+  // 版面：醫囑名稱｜規格/含量｜劑量累計｜累積時間限制｜給藥單位｜健保價｜自費價
+  const col = re => h.findIndex(c => re.test(c));
+  const cSpec = col(/規格|含量/);
+  let cOrd = col(/醫囑/); if (cOrd < 0) cOrd = Math.max(0, cSpec - 1);
+  let cAcc = col(/劑量累計/); if (cAcc < 0) cAcc = cSpec + 1;
+  let cUnit = col(/給藥單位/); if (cUnit < 0) cUnit = cAcc + 2;
+  let cLim = col(/累積時間/); if (cLim < 0) cLim = cAcc + 1;
+  let cNhi = col(/健保/); if (cNhi < 0) cNhi = cUnit + 1;
+  let cSelf = col(/自費/); if (cSelf < 0) cSelf = cNhi + 1;
+  const cEn = -1;
   const num = v => { const x = parseFloat(String(v || "").replace(/[,$\s]/g, "")); return isFinite(x) ? x : null; };
   PRICES = raw.slice(hi + 1).map(r => ({
     en: cEn >= 0 ? (r[cEn] || "").trim() : "", ord: (r[cOrd] || "").trim(), spec: (r[cSpec] || "").trim(),
@@ -2393,51 +2405,49 @@ function costFor(pr, d, fr, once){
   const a = one(d.lo, fr.min), b = one(d.hi, fr.max);
   return {S, lo:Math.min(a, b), hi:Math.max(a, b), acc};
 }
-function costBlock(r, rows, dw){
-  if (!PRICES.length) return "";
-  const prs = priceRows(r);
+// 回傳 {load:[格], main:[格], tip}；格＝{q, nhi, self} 或 {na:原因}。由 doseLines 放進劑量表、與上方欄位對齊
+function costData(r, rows, dw){
+  if (!PRICES.length) return null;
   rows = (rows || []).filter(x => !x.none && x.v && x.v !== "—");
   const dec = l => { if (!l.includes(SEP)) return l; const q = l.split(SEP); return (q[0] ? q[0] + "｜" : "") + (q[1] ? q[1] + "：" : "") + (q[2] || ""); };
   const ls = v => String(v || "").split("\n").map(l => dec(l).replace(/\u200b/g, "").trim()).filter(Boolean);
   const load = rows.find(x => /負荷|速效/.test(x.k));
   const dose = rows.find(x => /建議劑量|維持劑量/.test(x.k)) || rows.find(x => /劑量/.test(x.k) && !/負荷|速效/.test(x.k));
   const freq = rows.find(x => /^頻率/.test(x.k));
-  if (!load && !dose) return "";
-  if (!prs.length) return `<div class="cost"><div class="ch">藥費估算</div><div class="cna">藥價表中找不到此藥品</div></div>`;
-  const items = [];
-  if (load) ls(load.v).forEach(l => items.push({k:"速效", l, once:true}));
+  if (!load && !dose) return null;
+  const prs = priceRows(r);
+  if (!prs.length) return {none:true};
+  const used = new Set(), how = new Set();
+  const one = (l, f, once) => {
+    const d = parseDose(l, dw);
+    if (!d) return {na:"劑量無法換算"};
+    if (d.kgNA) return {na:"需體重"};
+    const fr = once ? null : freqPerDay(f || "");
+    if (!once && !fr) return {na:"頻率無法判讀"};
+    const cands = prs.map(pr => ({pr, c:costFor(pr, d, fr, once)})).filter(x => x.c)
+      .map(x => ({...x, cost:(x.pr.nhi != null ? x.pr.nhi : x.pr.self || 0) * x.c.hi})).sort((a, b) => a.cost - b.cost);
+    if (!cands.length) return {na:"規格單位不同"};
+    const {pr, c} = cands[0];
+    used.add(pr); if (!once) how.add(c.acc ? "acc" : "noacc");
+    const u = pr.unit || "支";
+    const p = v => v == null ? "—" : rng(c.lo * v, c.hi * v, money);
+    return {q:rng(c.lo, c.hi, x => String(Math.round(x * 100) / 100)) + " " + u, nhi:p(pr.nhi), self:p(pr.self)};
+  };
+  const out = {load:[], main:[]};
+  if (load) out.load = ls(load.v).map(l => one(l, "", true));
   if (dose){
     const dl = ls(dose.v), fl = freq ? ls(freq.v) : [];
-    dl.forEach((l, i) => items.push({k:"維持", l, f: fl.length === dl.length ? fl[i] : fl.length === 1 ? fl[0] : fl.join("／")}));
+    out.main = dl.map((l, i) => one(l, fl.length === dl.length ? fl[i] : fl.length === 1 ? fl[0] : fl.join("／"), false));
   }
-  const many = items.filter(x => x.k === "維持").length > 1;
-  let body = "", used = new Set(), foot = new Set();
-  items.forEach(it => {
-    const d = parseDose(it.l, dw);
-    const lab = it.k + (many && it.k === "維持" ? "・" + it.l.replace(/[：:].*$/, "").slice(0, 16) : "");
-    const shown = it.l.replace(/^[^：:]*[：:]\s*/, "") + (it.f ? " " + it.f : "");
-    const na = msg => { body += `<tr><td class="k">${esc(lab)}</td><td>${esc(shown)}</td><td colspan="3" class="cna">${esc(msg)}</td></tr>`; };
-    if (!d) return na("無法由劑量文字換算");
-    if (d.kgNA) return na("需體重才能換算");
-    const fr = it.once ? null : freqPerDay(it.f || "");
-    if (!it.once && !fr) return na("頻率無法判讀");
-    // 同一藥多個規格：取健保藥費最低者
-    const cands = prs.map(pr => ({pr, c:costFor(pr, d, fr, it.once)})).filter(x => x.c)
-      .map(x => ({...x, cost:(x.pr.nhi != null ? x.pr.nhi : x.pr.self || 0) * x.c.hi}))
-      .sort((a, b) => a.cost - b.cost);
-    if (!cands.length) return na("規格單位與劑量不同，無法換算");
-    const {pr, c} = cands[0];
-    used.add(pr); if (!it.once && !c.acc) foot.add("noacc"); if (!it.once && c.acc) foot.add("acc");
-    const u = pr.unit || "支", q = rng(c.lo, c.hi, x => (Math.round(x * 100) / 100) + " " + u);
-    const p = v => v == null ? "—" : rng(c.lo * v, c.hi * v, money);
-    body += `<tr><td class="k">${esc(lab)}</td><td>${esc(shown)}</td><td class="n">${esc(q)}</td><td class="n">${esc(p(pr.nhi))}</td><td class="n">${esc(p(pr.self))}</td></tr>`;
-  });
-  if (!body) return "";
-  const spec = [...used].map(pr => (pr.ord || pr.en) + "（健保 " + (pr.nhi != null ? money(pr.nhi) : "—") + "／自費 " + (pr.self != null ? money(pr.self) : "—") + "）").join("、");
-  const ft = [foot.has("acc") ? "24 小時內餘藥可接續下次給藥（每日總量進位）" : "", foot.has("noacc") ? "每劑另開新品（每劑進位 × 次數）" : ""].filter(Boolean).join("；");
-  return `<div class="cost"><div class="ch">藥費估算</div>
-    <table><thead><tr><th></th><th>劑量・頻率</th><th>耗用</th><th>健保</th><th>自費</th></tr></thead><tbody>${body}</tbody></table>
-    <div class="cft">${load ? "速效為單次；維持為每日。" : "維持為每日。"}規格：${esc(spec)}${ft ? "<br>" + esc(ft) : ""}</div></div>`;
+  const tip = [];
+  if (load) tip.push("負荷劑量：單次耗用與藥費；維持劑量：每日耗用與藥費。");
+  tip.push("依藥品規格無條件進位計算。");
+  if (how.has("acc")) tip.push("劑量累計 Y：24 小時內餘藥可接續下次給藥。");
+  if (how.has("noacc")) tip.push("劑量累計非 Y：每次給藥另開新品。");
+  tip.push("範圍劑量顯示最低～最高；同藥多規格取健保藥費最低者。");
+  if (used.size) tip.push("", "採用規格：", ...[...used].map(pr => `${pr.ord || pr.en}　健保 ${pr.nhi != null ? money(pr.nhi) : "—"}／自費 ${pr.self != null ? money(pr.self) : "—"}`));
+  out.tip = tip.join("\n");
+  return out;
 }
 
 function conclusion(r, s){
@@ -2453,8 +2463,8 @@ function conclusion(r, s){
   const main = kidNoPeds
     ? `<div class="cdose">表中無兒科劑量資料，不提供建議劑量</div>`
     : s.base
-    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), false, !!(s.baseTrait && s.baseTrait.key === "peds"))
-      + costBlock(r, s.base.rows, doseWeight(r, p))
+    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), false, !!(s.baseTrait && s.baseTrait.key === "peds"),
+        costData(r, s.base.rows, doseWeight(r, p)))
     : `<div class="cdose">無法判定基礎劑量</div>`;
   // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
   // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；「維持原劑量」等也照樣列出
