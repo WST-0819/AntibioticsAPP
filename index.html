@@ -465,8 +465,10 @@
   .drug.pt.open .pside{padding-top:4px}
 
   /* ===== 每日藥費估算：沿用 dtab（建議劑量表）樣式，只多上方間距 ===== */
-  table.dtab.ctb{margin-top:14px}
-  .dtab.ctb td .cna{font-size:13px;font-weight:600;opacity:.7}
+  .dtab tr.costt td{padding:18px 0 8px;font-size:14px;font-weight:800;border-bottom:0;white-space:nowrap}
+  .dtab tr.costhd th{padding-top:0}
+  .dtab tr.costr .cna{font-size:13px;font-weight:600;opacity:.7}
+  .dtab tbody tr.costr:last-child td{border-bottom:0}
 
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
@@ -2148,16 +2150,21 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
       body += `<tr>` + cols.map((c, i) => `<td${c.calc ? ' class="wc"' : ""}>${i === dIdx ? lab : ""}${esc(vals[i])}</td>`).join("") + `</tr>`;
     }
   }
-  // 每日藥費估算：劑量表下方獨立小表（項目：耗用量｜健保價｜自費價）
+  // 每日藥費估算：接在同一張劑量表下面，欄位對齊（耗用量＝頻率欄之前、健保價＝頻率欄、自費價＝下一欄）
   let costH = "";
   if (cost){
     const tipH = cost.tip ? `<span class="tipi" data-tip="${esc(cost.tip)}">i</span>` : "";
-    const rowsH = cost.none ? `<tr><td colspan="3" class="cna">藥價表無此品項</td></tr>`
-      : [...cost.load, ...cost.main].map(x => `<tr><td>${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
-          (x.na ? `<td></td><td></td>` : `<td>${esc(x.nhi)}</td><td>${esc(x.self)}</td>`) + `</tr>`).join("");
-    costH = `<table class="dtab ctb"><thead><tr><th>每日藥費估算${tipH}</th><th>健保價</th><th>自費價</th></tr></thead><tbody>${rowsH}</tbody></table>`;
+    let fIdx = cols.findIndex(c => /頻率/.test(c.k)); if (fIdx < 1) fIdx = Math.max(1, cols.length);
+    const span = fIdx, total = Math.max(cols.length, fIdx + 2);
+    costH += `<tr class="costt"><td colspan="${total}">每日藥費估算${tipH}</td></tr>`;
+    if (cost.none) costH += `<tr class="costr"><td colspan="${total}"><span class="cna">藥價表無此品項</span></td></tr>`;
+    else {
+      costH += `<tr class="costhd"><th colspan="${span}">耗用量</th><th>健保價</th><th>自費價</th></tr>`;
+      costH += [...cost.load, ...cost.main].map(x => `<tr class="costr"><td colspan="${span}">${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
+        (x.na ? `<td></td><td></td>` : `<td>${esc(x.nhi)}</td><td>${esc(x.self)}</td>`) + `</tr>`).join("");
+    }
   }
-  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>` + costH +
+  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}${costH}</tbody></table>` +
     (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + `</div>`;
 }
 
