@@ -464,6 +464,19 @@
   .drug.pt .pflow{padding:4px 16px 8px}
   .drug.pt.open .pside{padding-top:4px}
 
+  /* ===== 藥費估算（個人化建議劑量框下方） ===== */
+  .cost{margin-top:10px;padding-top:8px;border-top:1px dashed color-mix(in srgb,currentColor 25%,transparent);font-size:13px}
+  .cost .ch{font-weight:800;font-size:13px;margin-bottom:4px}
+  .cost .ch span{font-weight:600;opacity:.7;margin-left:8px;font-size:12px}
+  .cost table{border-collapse:collapse;min-width:0;width:auto}
+  .cost th{font-size:11.5px;font-weight:700;opacity:.7;text-align:left;padding:2px 14px 2px 0;white-space:nowrap}
+  .cost td{padding:2px 14px 2px 0;vertical-align:top;font-weight:600}
+  .cost td.n{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  .cost td.k{white-space:nowrap}
+  .cost .cna{opacity:.7;font-weight:600}
+  .cost .cft{font-size:11.5px;opacity:.7;margin-top:3px;line-height:1.5}
+  @media (max-width:700px){ .cost table{width:100%} .cost th,.cost td{padding-right:8px} }
+
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
     .drug.pt .pbody{grid-template-columns:minmax(0,1fr)}
@@ -633,6 +646,7 @@
 const BUILTIN_TITLE = { vanco: "Vancomycin 計算器", amg: "Aminoglycoside 計算器" };
 const SHEET_ID = "15JAyvXkQbDUWUPUpz2ZCQUw373DtBDLCbQqFdrPemCw";
 const GID = "1596306221"; // 成人
+const PRICE_GID = "286283392"; // 藥價
 let BASIC_COLS = 9;       // 基本區欄數（藥名…資料來源），parse() 依分類標題自動判定
 
 let HEAD = [], ROWS = [], GROUPS = [], COLG = [], MODE = 0;
@@ -670,6 +684,7 @@ async function load(manual){
       }
       const raw = data.table.rows.map(r => (r.c || []).map(c => (c && c.v != null) ? String(c.v) : ""));
       parse(raw);
+      await loadPrice();
       try{ localStorage.setItem("abx_cache", JSON.stringify({raw, ts: Date.now()})); }catch(e){}
       document.getElementById("meta").textContent =
         `共 ${ROWS.length} 筆・更新於 ${new Date().toLocaleString("zh-TW")}`;
@@ -2265,6 +2280,164 @@ function ptToggle(btn){
   if (on && getComputedStyle(d.querySelector(".pbody")).gridTemplateColumns.split(" ").length < 2)
     d.querySelector(".pside").scrollIntoView({behavior:"smooth", block:"nearest"});
 }
+/* =========================================================
+   藥費估算（藥價分頁）
+   欄位：英文品名｜醫囑名稱｜規格/含量｜劑量累計｜累積時間限制｜給藥單位｜健保價｜自費價
+   1. 依規格無條件進位（200 mg/vial 開 100 mg → 1 vial）
+   2. 劑量累計：ACC_WHEN_Y=false → 非 Y 時 24 小時內餘藥可接續下次給藥（每日總量再進位）；
+      Y 時每劑都另開新的（每劑進位 × 每日次數）。若規則相反，把 ACC_WHEN_Y 改成 true
+   3. 速效劑量與維持劑量分開計算；劑量或頻率為範圍時顯示 最低～最高
+   ========================================================= */
+const ACC_WHEN_Y = false;
+let PRICES = [];
+async function loadPrice(){
+  try{
+    const data = await jsonp(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${PRICE_GID}&headers=0&t=${Date.now()}`);
+    if (!data || !data.table) return;
+    const raw = data.table.rows.map(r => (r.c || []).map(c => (c && c.v != null) ? String(c.v) : ""));
+    parsePrice(raw);
+    try{ localStorage.setItem("abx_price", JSON.stringify({raw, ts: Date.now()})); }catch(e){}
+  }catch(e){ /* 藥價讀不到不影響劑量查詢 */ }
+}
+const UNIT_FACT = u => {
+  u = String(u || "").toLowerCase().replace(/\s+/g, "");
+  if (/^(g|gm)$/.test(u)) return {fam:"mg", f:1000};
+  if (u === "mg") return {fam:"mg", f:1};
+  if (/^(mcg|µg|ug)$/.test(u)) return {fam:"mg", f:0.001};
+  if (/^(mu|millionunits?|miu)$/.test(u)) return {fam:"u", f:1e6};
+  if (u === "萬單位" || u === "萬u") return {fam:"u", f:1e4};
+  if (/^(units?|u|iu)$/.test(u)) return {fam:"u", f:1};
+  return null;
+};
+const NUM = "(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)";
+// 規格 → 可用的含量基準 [{amt, fam, lab}]：第一個成分、各成分合計（複方）、括號內換算（2MU (=66.8mg)）
+function parseSpec(t){
+  t = String(t || "");
+  const re = new RegExp(NUM + "\\s*(g|gm|mg|mcg|µg|ug|mu|miu|million\\s*units?|萬單位|units?|iu|u)(?![a-z])", "gi");
+  const parts = []; let m;
+  const pm = t.match(new RegExp("[(（]\\s*" + NUM + "\\s*\\+\\s*" + NUM + "\\s*[)）]\\s*(g|gm|mg)", "i"));
+  if (pm){ const f = UNIT_FACT(pm[3]); const a = +pm[1].replace(/,/g, "") * f.f, b = +pm[2].replace(/,/g, "") * f.f;
+    return [{amt:a, fam:"mg", lab:"主成分"}, {amt:a + b, fam:"mg", lab:"合計"}]; }
+  while ((m = re.exec(t))){
+    // 跳過容量（mL）前面的數字：re 只抓含量單位，不會抓到 2ml
+    const f = UNIT_FACT(m[2]); if (!f) continue;
+    parts.push({amt:+m[1].replace(/,/g, "") * f.f, fam:f.fam});
+  }
+  if (!parts.length) return [];
+  const out = [{...parts[0], lab:"主成分"}];
+  const plus = /\+/.test(t) && parts.length >= 2 && parts[0].fam === parts[1].fam;
+  if (plus) out.push({amt:parts[0].amt + parts[1].amt, fam:parts[0].fam, lab:"合計"});
+  parts.slice(1).forEach(x => { if (x.fam !== parts[0].fam && !plus) out.push({...x, lab:"換算"}); });
+  return out;
+}
+function parsePrice(raw){
+  const hi = raw.findIndex(r => (r || []).some(c => /規格/.test(c)));
+  if (hi < 0){ PRICES = []; return; }
+  const h = raw[hi].map(c => String(c || "").trim());
+  const col = re => h.findIndex(c => re.test(c));
+  const cOrd = col(/醫囑/), cSpec = col(/規格|含量/), cAcc = col(/劑量累計/), cLim = col(/累積時間/),
+        cUnit = col(/給藥單位/), cNhi = col(/健保/), cSelf = col(/自費/);
+  const cEn = h.findIndex((c, i) => !c && i !== cOrd);
+  const num = v => { const x = parseFloat(String(v || "").replace(/[,$\s]/g, "")); return isFinite(x) ? x : null; };
+  PRICES = raw.slice(hi + 1).map(r => ({
+    en: cEn >= 0 ? (r[cEn] || "").trim() : "", ord: (r[cOrd] || "").trim(), spec: (r[cSpec] || "").trim(),
+    acc: /^y/i.test((r[cAcc] || "").trim()), lim: num(r[cLim]), unit: (r[cUnit] || "").trim().toUpperCase(),
+    nhi: num(r[cNhi]), self: num(r[cSelf])
+  })).filter(x => x.spec && (x.nhi != null || x.self != null)).map(x => ({...x, sp: parseSpec(x.spec)})).filter(x => x.sp.length);
+}
+const normN = v => String(v || "").toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]/g, "");
+const isPO = rt => /po|口服|oral/i.test(rt || "");
+const PO_UNIT = /TAB|CAP|BOT|PACK|包|錠|粒|SYR|SUSP|GRAN/i;
+// 找此藥的藥價列：品名（主表藥名）出現在英文品名／醫囑名稱開頭，再以途徑篩劑型
+function priceRows(r){
+  if (!PRICES.length) return [];
+  const nm = normN(String(r[0] || "").split(/[\s(（/]/)[0]);
+  if (!nm) return [];
+  let c = PRICES.filter(x => normN(x.en).startsWith(nm) || normN(x.ord).startsWith(nm));
+  if (!c.length && r[1]){ const g = normN(String(r[1]).split(/[\s/(（+]/)[0]); if (g.length >= 4) c = PRICES.filter(x => normN(x.en).includes(g) || normN(x.ord).includes(g)); }
+  if (c.length > 1 && r[2]){ const po = isPO(r[2]); const f = c.filter(x => !x.unit || PO_UNIT.test(x.unit) === po); if (f.length) c = f; }
+  return c;
+}
+// 從一行劑量文字取出 每劑量（mg 或 units，lo/hi）；mg/kg 以 dw 換算；/day 以頻率換回每劑
+function parseDose(l, dw){
+  const t = String(l || "").replace(/\u200b/g, "");
+  const m = t.match(new RegExp(NUM + "(?:\\s*(?:[-–~～]|to\\b|至)\\s*" + NUM + ")?\\s*(g|gm|mg|mcg|µg|ug|mu|miu|million\\s*units?|萬單位|units?|iu|u)(?![a-z])(\\s*\\/\\s*kg)?(\\s*\\/\\s*(?:day|d|天|日))?", "i"));
+  if (!m) return null;
+  const f = UNIT_FACT(m[3]); if (!f) return null;
+  let lo = +m[1].replace(/,/g, "") * f.f, hi = (m[2] ? +m[2].replace(/,/g, "") : +m[1].replace(/,/g, "")) * f.f;
+  if (m[4]){ if (!dw || dw.na) return {kgNA:true}; lo *= dw.w; hi *= dw.w; }
+  return {lo, hi, fam:f.fam, perDay:!!m[5]};
+}
+const fmtAmt = (x, fam) => fam === "u"
+  ? (x >= 1e6 ? (Math.round(x / 1e5) / 10) + " MU" : Math.round(x).toLocaleString("en-US") + " U")
+  : (x >= 1000 ? (Math.round(x / 100) / 10) + " g" : (Math.round(x * 10) / 10) + " mg");
+const money = v => "$" + Math.round(v).toLocaleString("en-US");
+const rng = (a, b, f) => Math.abs(a - b) < 1e-9 ? f(a) : f(a) + "～" + f(b);
+// 單一價目列 × 劑量 × 頻率 → 每日耗用量（lo/hi）
+function costFor(pr, d, fr, once){
+  const sp = pr.sp.filter(x => x.fam === d.fam); if (!sp.length) return null;
+  // 複方：選讓劑量最接近整數支的含量基準（4.5 g 對 4.5 g/vial 的合計）
+  const S = sp.slice().sort((a, b) => { const e = x => { const q = d.hi / x.amt; return Math.abs(q - Math.round(q)) + (q < 0.999 ? 0.5 : 0); }; return e(a) - e(b); })[0];
+  const acc = ACC_WHEN_Y ? pr.acc : !pr.acc;
+  const EPS = 1e-6, ce = x => Math.ceil(x / S.amt - EPS);
+  const one = (dose, n) => {
+    if (d.perDay && n) dose = dose / n;
+    if (once) return ce(dose);
+    if (n >= 1) return acc ? ce(dose * n) : ce(dose) * n;
+    return ce(dose) * n;                     // QOD／Q48H 等：每次耗用 × 平均每日次數
+  };
+  if (once) return {S, lo:one(d.lo), hi:one(d.hi), acc};
+  if (!fr) return null;
+  const a = one(d.lo, fr.min), b = one(d.hi, fr.max);
+  return {S, lo:Math.min(a, b), hi:Math.max(a, b), acc};
+}
+function costBlock(r, rows, dw){
+  if (!PRICES.length) return "";
+  const prs = priceRows(r);
+  rows = (rows || []).filter(x => !x.none && x.v && x.v !== "—");
+  const dec = l => { if (!l.includes(SEP)) return l; const q = l.split(SEP); return (q[0] ? q[0] + "｜" : "") + (q[1] ? q[1] + "：" : "") + (q[2] || ""); };
+  const ls = v => String(v || "").split("\n").map(l => dec(l).replace(/\u200b/g, "").trim()).filter(Boolean);
+  const load = rows.find(x => /負荷|速效/.test(x.k));
+  const dose = rows.find(x => /建議劑量|維持劑量/.test(x.k)) || rows.find(x => /劑量/.test(x.k) && !/負荷|速效/.test(x.k));
+  const freq = rows.find(x => /^頻率/.test(x.k));
+  if (!load && !dose) return "";
+  if (!prs.length) return `<div class="cost"><div class="ch">藥費估算</div><div class="cna">藥價表中找不到此藥品</div></div>`;
+  const items = [];
+  if (load) ls(load.v).forEach(l => items.push({k:"速效", l, once:true}));
+  if (dose){
+    const dl = ls(dose.v), fl = freq ? ls(freq.v) : [];
+    dl.forEach((l, i) => items.push({k:"維持", l, f: fl.length === dl.length ? fl[i] : fl.length === 1 ? fl[0] : fl.join("／")}));
+  }
+  const many = items.filter(x => x.k === "維持").length > 1;
+  let body = "", used = new Set(), foot = new Set();
+  items.forEach(it => {
+    const d = parseDose(it.l, dw);
+    const lab = it.k + (many && it.k === "維持" ? "・" + it.l.replace(/[：:].*$/, "").slice(0, 16) : "");
+    const shown = it.l.replace(/^[^：:]*[：:]\s*/, "") + (it.f ? " " + it.f : "");
+    const na = msg => { body += `<tr><td class="k">${esc(lab)}</td><td>${esc(shown)}</td><td colspan="3" class="cna">${esc(msg)}</td></tr>`; };
+    if (!d) return na("無法由劑量文字換算");
+    if (d.kgNA) return na("需體重才能換算");
+    const fr = it.once ? null : freqPerDay(it.f || "");
+    if (!it.once && !fr) return na("頻率無法判讀");
+    // 同一藥多個規格：取健保藥費最低者
+    const cands = prs.map(pr => ({pr, c:costFor(pr, d, fr, it.once)})).filter(x => x.c)
+      .map(x => ({...x, cost:(x.pr.nhi != null ? x.pr.nhi : x.pr.self || 0) * x.c.hi}))
+      .sort((a, b) => a.cost - b.cost);
+    if (!cands.length) return na("規格單位與劑量不同，無法換算");
+    const {pr, c} = cands[0];
+    used.add(pr); if (!it.once && !c.acc) foot.add("noacc"); if (!it.once && c.acc) foot.add("acc");
+    const u = pr.unit || "支", q = rng(c.lo, c.hi, x => (Math.round(x * 100) / 100) + " " + u);
+    const p = v => v == null ? "—" : rng(c.lo * v, c.hi * v, money);
+    body += `<tr><td class="k">${esc(lab)}</td><td>${esc(shown)}</td><td class="n">${esc(q)}</td><td class="n">${esc(p(pr.nhi))}</td><td class="n">${esc(p(pr.self))}</td></tr>`;
+  });
+  if (!body) return "";
+  const spec = [...used].map(pr => (pr.ord || pr.en) + "（健保 " + (pr.nhi != null ? money(pr.nhi) : "—") + "／自費 " + (pr.self != null ? money(pr.self) : "—") + "）").join("、");
+  const ft = [foot.has("acc") ? "24 小時內餘藥可接續下次給藥（每日總量進位）" : "", foot.has("noacc") ? "每劑另開新品（每劑進位 × 次數）" : ""].filter(Boolean).join("；");
+  return `<div class="cost"><div class="ch">藥費估算</div>
+    <table><thead><tr><th></th><th>劑量・頻率</th><th>耗用</th><th>健保</th><th>自費</th></tr></thead><tbody>${body}</tbody></table>
+    <div class="cft">${load ? "速效為單次；維持為每日。" : "維持為每日。"}規格：${esc(spec)}${ft ? "<br>" + esc(ft) : ""}</div></div>`;
+}
+
 function conclusion(r, s){
   const p = calc(), acts = activeTraits();
   if (!s.base && !s.modifiers.length){
@@ -2279,6 +2452,7 @@ function conclusion(r, s){
     ? `<div class="cdose">表中無兒科劑量資料，不提供建議劑量</div>`
     : s.base
     ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), false, !!(s.baseTrait && s.baseTrait.key === "peds"))
+      + costBlock(r, s.base.rows, doseWeight(r, p))
     : `<div class="cdose">無法判定基礎劑量</div>`;
   // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
   // 只放劑量建議（含體重換算、頻率），不放判定依據與備註；「維持原劑量」等也照樣列出
@@ -2880,6 +3054,10 @@ ptLoad(); ptBind(); ptRender();
 MODE = 0;
 pinRefresh();
 
+try{
+  const pc = JSON.parse(localStorage.getItem("abx_price") || "null");
+  if (pc && pc.raw) parsePrice(pc.raw);
+}catch(e){}
 try{
   const c = JSON.parse(localStorage.getItem("abx_cache") || "null");
   if (c && c.raw){
