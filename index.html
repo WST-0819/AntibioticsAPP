@@ -470,6 +470,11 @@
   .dtab tr.costr td{font-size:14px;font-weight:700;padding-top:5px;padding-bottom:5px;white-space:nowrap}
   .dtab tbody tr.costr:last-child td{border-bottom:0}
   .dtab tr.costr .cna{font-size:13px;font-weight:600;opacity:.7}
+  .dtab td.cc{font-size:14px;font-weight:700;white-space:nowrap}
+  .dtab td.cc .cld{font-size:12.5px;font-weight:600;opacity:.75;margin-top:2px}
+  .dtab td.cc .cna{font-size:12.5px;font-weight:600;opacity:.7}
+  .costna{font-size:12.5px;font-weight:600;opacity:.7;margin-top:8px;color:var(--hit-text)}
+  @media (min-width:701px){ .costna{display:none} }
   /* 手機版藥費：按鈕＋彈窗 */
   .costbtn{display:none;margin-top:10px;font-size:13px;font-weight:800;padding:5px 12px;border-radius:99px;
     border:1px solid var(--hit-line);background:transparent;color:var(--hit-text)}
@@ -487,7 +492,7 @@
   #costmodal .ctab2 th.n{padding-right:0}
   #costmodal .costnote{font-size:12px;color:var(--muted);margin-top:10px;white-space:pre-line;line-height:1.6}
   @media (max-width:700px){
-    .dtab tr.costt,.dtab tr.costhd,.dtab tr.costr{display:none}
+    .dtab .cc{display:none}
     .costbtn{display:inline-block}
   }
 
@@ -2139,6 +2144,18 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
     return ck ? base + "\n" + ck : base;
   });
   if (cs.some(Boolean)) cols.splice(dIdx + 1, 0, {k:`目前體重換算（${dw.tag} ${r1(dw.w)} kg）`, ls:cs, calc:true});
+  // 每日藥費：電腦版直接接在劑量表最右兩欄（每行劑量一格；有負荷劑量時另起一小行）
+  if (cost && !cost.none && (cost.main.length || cost.load.length)){
+    const pick = (arr, j) => arr.length === n ? [arr[j]] : arr.length && n === 1 ? arr : (arr.length === 1 && j === 0 ? arr : []);
+    const cellOf = (j, key) => {
+      const m = pick(cost.main, j).map(x => x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x[key]));
+      const l = pick(cost.load, j).filter(x => !x.na).map(x => `<div class="cld">負荷 ${esc(x[key])}</div>`);
+      return m.join("<br>") + l.join("");
+    };
+    const tipH = cost.tipD ? `<span class="tipi" data-tip="${esc(cost.tipD)}">i</span>` : "";
+    const ls1 = [...Array(n).keys()].map(j => cellOf(j, "nhi")), ls2 = [...Array(n).keys()].map(j => cellOf(j, "self"));
+    cols.push({k:"每日健保藥費", th:"每日健保藥費" + tipH, ls:ls1, costc:true}, {k:"每日自費藥費", ls:ls2, costc:true});
+  }
   const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) && c.ls.every(v => String(v).split("\n").every(l => l.trim().length <= 18)) ? "nwr" : "", c === cols[dIdx] ? "cdz" : "", c.k === "備註" ? "cnote" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
   // 色帶：適應症改變時插一整列；整欄只有一格的值（共通頻率、備註）在每個適應症區段內跨列
   const isBand = j => !!(indOf && indOf[j] && (j === 0 || indOf[j] !== indOf[j - 1]));
@@ -2147,6 +2164,7 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
   const gSize = g => (g + 1 < starts.length ? starts[g + 1] : n) - starts[g];
   const span = c => c.ls.length === 1 && n > 1;
   const td = (c, j) => {
+    if (c.costc) return `<td class="cc">${c.ls[j] || ""}</td>`;
     if (span(c)){ const g = grpOf(j); if (j !== starts[g]) return ""; const k = gSize(g);
       return `<td${k > 1 ? ` rowspan="${k}"` : ""}${cl(c)}>${esc(c.ls[0])}</td>`; }
     const sub = doseCol === c && condOf && condOf[j] ? `<div class="csub">${esc(condOf[j])}</div>` : "";
@@ -2180,8 +2198,7 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
     const tipH = cost.tip ? `<span class="tipi" data-tip="${esc(cost.tip)}">i</span>` : "";
     let fIdx = cols.findIndex(c => /頻率/.test(c.k)); if (fIdx < 1) fIdx = Math.max(1, cols.length);
     const total = Math.max(cols.length, fIdx + 2);
-    costH += `<tr class="costt"><td colspan="${total}">每日藥費估算${tipH}</td></tr>`;
-    if (cost.none) costH += `<tr class="costr"><td colspan="${total}"><span class="cna">藥價表無此品項</span></td></tr>`;
+    if (cost.none) costM = `<div class="costna">藥價表無此品項</div>`;
     else {
       // 手機版：只留一顆「$ 每日藥費」按鈕，點開彈窗看明細
       const det = `<table class="ctab2"><thead><tr><th>耗用量</th><th class="n">健保價</th><th class="n">自費價</th></tr></thead><tbody>` +
@@ -2189,12 +2206,9 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
           (x.na ? `<td></td><td></td>` : `<td class="n">${esc(x.nhi)}</td><td class="n">${esc(x.self)}</td>`) + `</tr>`).join("") +
         `</tbody></table>` + (cost.tip ? `<div class="costnote">${esc(cost.tip)}</div>` : "");
       costM = `<button class="costbtn" data-cost="${esc(det)}">$ 每日藥費</button>`;
-      costH += `<tr class="costhd"><th colspan="${fIdx}">耗用量</th><th>健保價</th><th>自費價</th></tr>`;
-      costH += [...cost.load, ...cost.main].map(x => `<tr class="costr"><td colspan="${fIdx}">${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
-        (x.na ? `<td></td><td></td>` : `<td>${esc(x.nhi)}</td><td>${esc(x.self)}</td>`) + `</tr>`).join("");
     }
   }
-  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}${costH}</tbody></table>` +
+  return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th${c.costc ? ' class="cc"' : ""}>${c.th || esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}${costH}</tbody></table>` +
     (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + costM + `</div>`;
 }
 
@@ -2476,6 +2490,8 @@ function costData(r, rows, dw){
     out.main = dl.map((l, i) => one(l, fl.length === dl.length ? fl[i] : fl.length === 1 ? fl[0] : fl.join("／"), false));
   }
   const tip = ["依目前建議劑量換算藥物耗用量後計價，包含劑量累計。"];
+  const qs = [...out.load, ...out.main].filter(x => !x.na).map(x => `${x.lab} ${x.q}`);
+  out.tipD = tip.concat(qs.length ? ["", "每日耗用量：", ...qs] : []).join("\n");
   out.tip = tip.join("\n");
   return out;
 }
