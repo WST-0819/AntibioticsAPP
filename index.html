@@ -464,17 +464,9 @@
   .drug.pt .pflow{padding:4px 16px 8px}
   .drug.pt.open .pside{padding-top:4px}
 
-  /* ===== 每日藥費估算（劑量表下方小表） ===== */
-  table.ctb{border-collapse:collapse;min-width:0;width:auto;margin-top:12px;font-size:13.5px}
-  .ctb th{font-size:12px;font-weight:700;opacity:.75;text-align:left;padding:4px 22px 4px 0;white-space:nowrap;
-    border-top:1px dashed color-mix(in srgb,currentColor 30%,transparent);border-bottom:1px solid color-mix(in srgb,currentColor 20%,transparent)}
-  .ctb td{padding:5px 22px 5px 0;vertical-align:top;font-weight:600}
-  .ctb .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .ctb th:last-child,.ctb td:last-child{padding-right:0}
-  .ctb .cl{font-weight:600;opacity:.85}
-  .ctb b{font-weight:800}
-  .ctb .cna{font-size:12px;opacity:.7}
-  @media (max-width:700px){ table.ctb{width:100%} .ctb th,.ctb td{padding-right:10px} }
+  /* ===== 每日藥費估算：沿用 dtab（建議劑量表）樣式，只多上方間距 ===== */
+  table.dtab.ctb{margin-top:14px}
+  .dtab.ctb td .cna{font-size:13px;font-weight:600;opacity:.7}
 
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
@@ -2161,9 +2153,9 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
   if (cost){
     const tipH = cost.tip ? `<span class="tipi" data-tip="${esc(cost.tip)}">i</span>` : "";
     const rowsH = cost.none ? `<tr><td colspan="3" class="cna">藥價表無此品項</td></tr>`
-      : [...cost.load, ...cost.main].map(x => `<tr><td><span class="cl">${esc(x.lab)}：</span>${x.na ? `<span class="cna">${esc(x.na)}</span>` : `<b>${esc(x.q)}</b>`}</td>` +
-          (x.na ? `<td></td><td></td>` : `<td class="n">${esc(x.nhi)}</td><td class="n">${esc(x.self)}</td>`) + `</tr>`).join("");
-    costH = `<table class="ctb"><thead><tr><th>每日藥費估算${tipH}</th><th class="n">健保價</th><th class="n">自費價</th></tr></thead><tbody>${rowsH}</tbody></table>`;
+      : [...cost.load, ...cost.main].map(x => `<tr><td>${esc(x.lab)}：${x.na ? `<span class="cna">${esc(x.na)}</span>` : esc(x.q)}</td>` +
+          (x.na ? `<td></td><td></td>` : `<td>${esc(x.nhi)}</td><td>${esc(x.self)}</td>`) + `</tr>`).join("");
+    costH = `<table class="dtab ctb"><thead><tr><th>每日藥費估算${tipH}</th><th>健保價</th><th>自費價</th></tr></thead><tbody>${rowsH}</tbody></table>`;
   }
   return `<div class="dtw"><table class="dtab"><thead><tr>${cols.map(c => `<th>${esc(c.k)}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>` + costH +
     (noteFoot ? `<div class="cfoot"><span>備註：</span>${esc(noteFoot)}</div>` : "") + `</div>`;
