@@ -2366,6 +2366,10 @@ const PO_UNIT = /TAB|CAP|BOT|PACK|包|錠|粒|SYR|SUSP|GRAN/i;
 // 找此藥的藥價列：品名（主表藥名）出現在英文品名／醫囑名稱開頭，再以途徑篩劑型
 function priceRows(r){
   if (!PRICES.length) return [];
+  // 主表藥名與藥價表醫囑名稱一對一：先找完全相同的名稱
+  const full = normN(r[0]);
+  const exact = PRICES.filter(x => full && (normN(x.ord) === full || normN(x.en) === full));
+  if (exact.length) return exact.slice(0, 1);
   const nm = normN(String(r[0] || "").split(/[\s(（/]/)[0]);
   if (!nm) return [];
   let c = PRICES.filter(x => normN(x.en).startsWith(nm) || normN(x.ord).startsWith(nm));
@@ -2442,13 +2446,7 @@ function costData(r, rows, dw){
     const dl = ls(dose.v), fl = freq ? ls(freq.v) : [];
     out.main = dl.map((l, i) => one(l, fl.length === dl.length ? fl[i] : fl.length === 1 ? fl[0] : fl.join("／"), false));
   }
-  const tip = [];
-  if (load) tip.push("負荷劑量：單次耗用與藥費；維持劑量：每日耗用與藥費。");
-  tip.push("依藥品規格無條件進位計算。");
-  if (how.has("acc")) tip.push("劑量累計 Y：24 小時內餘藥可接續下次給藥。");
-  if (how.has("noacc")) tip.push("劑量累計非 Y：每次給藥另開新品。");
-  tip.push("範圍劑量顯示最低～最高；同藥多規格取健保藥費最低者。");
-  if (used.size) tip.push("", "採用規格：", ...[...used].map(pr => `${pr.ord || pr.en}　健保 ${pr.nhi != null ? money(pr.nhi) : "—"}／自費 ${pr.self != null ? money(pr.self) : "—"}`));
+  const tip = ["依目前建議劑量換算藥物耗用量後計價，包含劑量累計。"];
   out.tip = tip.join("\n");
   return out;
 }
