@@ -170,7 +170,7 @@ function optHTML(title, lines, target){
     <table><thead><tr><th>藥品</th><th>每次劑量</th><th>每次用量</th><th>Sulbactam／日</th><th>每日用量</th></tr></thead>
     <tbody>${lines.map(rowHTML).join("")}</tbody></table>
     <div class="note" style="margin-top:6px">Sulbactam 合計 <b>${fmt(tot)} g/day</b>${ok ? "（符合目標）" : ""}・Na⁺ 合計約 <b>${fmt(na)} mmol/day</b>（${fmt(na * 23 / 1000)} g Na）</div>
-    ${ok ? "" : `<div class="flag warn">依圖表處方換算 sulbactam 為 ${fmt(tot)} g/day，比每日目標 ${fmt(target)} g/day 少 ${fmt(target - tot)} g，請確認。</div>`}</div>`;
+    ${ok ? "" : `<div class="note">＊受 vial 規格與給藥間隔限制，合併方案取最接近的可行給法，sulbactam 約 ${fmt(tot)} g/day（目標 ${fmt(target)} g/day）。</div>`}</div>`;
 }
 
 function run(){
