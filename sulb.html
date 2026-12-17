@@ -35,6 +35,7 @@ td.v{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
 td .sub{display:block;font-weight:400;color:var(--muted);font-size:12.5px;white-space:normal}
 .opt{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
 .opt h3{margin:0 0 8px;font-size:14.5px;color:var(--accent2)}
+.prep{background:var(--bg);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:12.5px;color:var(--muted);line-height:1.7}
 .flag{padding:8px 10px;border-radius:6px;font-size:13px;margin-top:10px}
 .flag.warn{background:var(--warnbg);color:var(--warn)}
 .flag.bad{background:var(--badbg);color:var(--bad)}
@@ -155,14 +156,23 @@ function line(p, [g, fq], label, extra){
 }
 function rowHTML(L){
   return `<tr><td>${L.label}<span class="sub">${L.p.name} ${L.p.vial} g/vial</span></td>
-    <td class="v">${fmt(L.g)} g ${L.fq}${L.extra ? `<span class="sub">${L.extra}</span>` : ""}</td>
-    <td class="v">${fmt(L.vials)} vial</td></tr>`;
+    <td class="v">${fmt(L.g)} g（${fmt(L.vials)} vial）${L.fq}</td>
+    <td class="v">${fmt(L.naDay)} mmol</td></tr>`;
+}
+/* 稀釋與給藥方式（文字敘述） */
+function prepText(L){
+  const vol = fmt(L.vials * L.p.vol);
+  if (L.p === AS){
+    const t = /4 hr/.test(L.extra) ? "延長輸注 4 小時" : `輸注至少 ${Math.ceil(L.g / 1.5 * 15)} 分鐘`;
+    return `${L.p.name}：每 vial 以 50 mL 無菌注射用水或 NS 稀釋（每次共 ${vol} mL），${t}。`;
+  }
+  return `${L.p.name}：每 vial 以 20 mL NS 或 D5W 溶解（每次共 ${vol} mL），輸注 ${L.g >= 4 ? "30–60" : "15–30"} 分鐘。`;
 }
 function optHTML(title, lines){
   return `<div class="opt"><h3>${title}</h3>
-    <table><thead><tr><th>藥品</th><th>劑量</th><th>每次</th></tr></thead>
+    <table><thead><tr><th>藥品</th><th>劑量</th><th>每日 Na⁺</th></tr></thead>
     <tbody>${lines.map(rowHTML).join("")}</tbody></table>
-    <div class="note" style="margin-top:6px">每日 Na⁺：<b>${fmt(lines.reduce((t, L) => t + L.naDay, 0))} mmol</b></div></div>`;
+    <div class="prep">${lines.map(prepText).join("<br>")}</div></div>`;
 }
 
 function run(){
