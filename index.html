@@ -62,7 +62,6 @@
   .tool .ticon{font-size:15px;line-height:1.2}
   .tool .tnote{display:block;font-weight:500;opacity:.8;font-size:11px;margin-top:2px}
   #toolbar:empty{display:none}
-
   /* ===== 給藥途徑篩選 ===== */
   .routes{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
   .routes:empty{display:none}
@@ -102,15 +101,12 @@
   .drug{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:14px;
     box-shadow:var(--shadow);overflow:hidden}
   .dhead{padding:13px 16px 4px}
-  .fields{display:grid;grid-template-columns:repeat(var(--fcols,3),minmax(0,1fr));gap:10px 18px;
-    padding:8px 16px 14px}
   .f{font-size:13px}
   .f .k{color:var(--muted);font-size:11px;letter-spacing:.04em;text-transform:uppercase}
   .f .v{white-space:pre-wrap}
   mark{background:#fde68a;color:#111;border-radius:3px}
   .empty{text-align:center;color:var(--muted);padding:50px 0}
   .hint{font-size:12.5px;color:var(--muted);margin:0 0 12px;line-height:1.6}
-
   /* ===== 病人資訊面板 ===== */
   .titlerow{margin-top:10px;align-items:baseline;gap:10px}
   .titlerow h1{font-size:15px}
@@ -148,7 +144,6 @@
   @media (max-width:560px){.cgk{flex-basis:100%;text-align:left}.cgk i{display:inline;margin-left:6px}}
   .ptact{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
   .ptnote{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
-
   /* ===== 條件片段 ===== */
   .seg{white-space:pre-wrap;padding:4px 0;font-size:13.5px}
   .seg+.seg{border-top:1px dashed var(--line)}
@@ -158,7 +153,6 @@
   .seg.dim{color:var(--muted)}
   /* 基本資料總表：一藥一 tbody，子列以虛線分隔，斑馬紋以藥品為單位 */
   td.nwr{white-space:nowrap !important;word-break:keep-all !important}
-  .dtab tr.cband td{background:#0f766e;color:#fff;font-size:13px;font-weight:700;padding:5px 10px;letter-spacing:.02em;border-bottom:0}
   /* 族群建議放在劑量表右側；空間不夠時自動換到下方 */
   .concl .cwrap{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:flex-start}
   .concl .cwrap > .cmain{flex:0 1 auto;min-width:0;max-width:100%}
@@ -191,20 +185,10 @@
   .btbl tbody tr:last-child td.bd{padding-bottom:9px}
   .btbl td.bd.hit{background:var(--hit);color:var(--hit-text);font-weight:600}
   .btbl td.bd.dim{color:var(--muted)}
-  .btbl td.bandc{background:#0f766e;color:#fff;font-size:12.5px;font-weight:700;padding:4px 10px;letter-spacing:.02em}
   .btbl .bsubc{font-size:12.5px;font-weight:800;color:var(--accent);margin-bottom:2px}
   .btbl td.hit .bsubc{color:var(--hit-text);opacity:1}
-  .btbl td.bd .tick{font-weight:800;margin-right:4px}
-  .segp{display:grid;grid-template-columns:minmax(0,1fr) auto}
-  .segp .seg{padding-right:10px}
-  .segp .seg.fq{padding-left:10px;padding-right:8px;white-space:pre-wrap}
-  .segp .seg.hit{border-radius:0}
-  .segp .seg.hit.fq{border-left:0;border-radius:0 6px 6px 0}
-  .segp .seg:nth-child(-n+2){border-top:0}
-  .segp .seg:nth-child(n+3){border-top:1px dashed var(--line)}
   .seg.hit.uncond{background:transparent;border-left-color:var(--line);color:inherit;font-weight:500}
   .seg.hit.uncond .tick{color:var(--muted)}
-
   /* ===== 綜合結論 ===== */
   .concl{border:2px solid var(--hit-line);background:var(--hit);border-radius:12px;
     margin:12px 16px;padding:12px 14px}
@@ -219,10 +203,6 @@
   .cdose{font-size:19px;font-weight:800;line-height:1.35;color:var(--hit-text)}
   .concl.amb .cdose{color:var(--warn-text)}
   .concl.non .cdose{color:var(--text);font-size:16px}
-  .cbase{font-size:12px;color:var(--hit-text);opacity:.85;margin-top:6px}
-  .concl.amb .cbase{color:var(--warn-text)}
-  .concl.non .cbase{color:var(--muted)}
-
   /* 結論表格 */
   .ctab{width:100%;border-collapse:collapse;background:var(--card);border-radius:9px;
     overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06);table-layout:auto}
@@ -244,12 +224,10 @@
   .src{font-size:11.5px;color:var(--muted);word-break:break-word}
   .src.dash{opacity:.5}
   .srcinline{display:none;font-size:11px;color:var(--muted);font-weight:500;margin-top:3px}
-
   .cwarn{margin-top:10px;font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:8px;
     background:var(--alert);color:var(--alert-text);border:1px solid var(--alert-line);line-height:1.5}
   .cmiss{margin-top:10px;font-size:12.5px;padding:8px 10px;border-radius:8px;
     background:var(--card);color:var(--muted);border:1px dashed var(--line);line-height:1.5}
-
   details.det{margin:0 16px 14px}
   details.det>summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--accent);
     outline:none;padding:8px 11px;background:var(--accent-soft);border-radius:8px;list-style:none}
@@ -258,8 +236,6 @@
   details.det[open]>summary::before{content:"▾ "}
   .dsec{border:1px solid var(--line);border-radius:10px;margin-top:9px;overflow:hidden;
     background:var(--card)}
-  .dsec.gone{opacity:.55}
-  .dsec.gone .db .v{text-decoration:line-through}
   .dsec .dh{padding:7px 11px;background:var(--chip);font-size:12.5px;font-weight:800;
     letter-spacing:.02em;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .dsec .dh .tag{font-size:10.5px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);
@@ -282,13 +258,9 @@
     details.det{margin:0 10px 12px}
     .dsec .dh{font-size:12px}
   }
-
-
   /* ===== 個人化建議：精簡卡片 + 右側依據 ===== */
   .drug.pt{container-type:inline-size}
   .prow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding-bottom:0}
-  .whybtn{flex:none;font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);
-    border:0;border-radius:8px;padding:6px 11px;cursor:pointer;white-space:nowrap}
   .pbody{display:grid;grid-template-columns:1fr;align-items:start}
   .pside{display:none;padding:0 16px 4px}
   .drug.pt.open .pside{display:block}
@@ -298,20 +270,11 @@
   @container (min-width:820px){
     .drug.pt.open .pbody{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
     .drug.pt.open .pside{padding:10px 16px 4px 0}
-
   }
   .dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
-  .dlk{font-size:12px;font-weight:700;color:var(--hit-text);opacity:.75;white-space:nowrap}
   .drug.pt .dl{grid-template-columns:1fr;gap:2px}
-  .drug.pt .dlv{margin-bottom:8px}.drug.pt .dlv:last-child{margin-bottom:0}
   .drug.pt .concl{padding:14px 18px}
-  .cobw{margin-top:10px;font-size:12.5px;font-weight:700;padding:8px 10px;border-radius:8px;background:var(--card);color:var(--text);border:1px solid var(--hit-line);line-height:1.5}
-  .dlv.wcalc{opacity:.85}
-  .dlv{font-size:17px;font-weight:800;line-height:1.4;color:var(--hit-text);white-space:pre-line;word-break:break-word}
-  .concl.amb .dlk,.concl.amb .dlv{color:var(--warn-text)}
-  .drug.pt .cbase{margin-top:6px;font-size:11.5px}
-  .cflag{margin-top:8px;font-size:12px;font-weight:700;color:var(--alert-text)}
-  @media (max-width:560px){.drug.pt .concl{margin:10px}.pside{padding:0 10px 4px}.dlv{font-size:15.5px}}
+  @media (max-width:560px){.drug.pt .concl{margin:10px}.pside{padding:0 10px 4px}}
   /* ===== 額外功能按鈕 / 彈出視窗 ===== */
   .xbtn{display:inline-flex;align-items:center;gap:5px;margin-top:6px;font-size:12px;
     padding:5px 11px;border-radius:99px;border:1px solid var(--accent);
@@ -336,8 +299,6 @@
     justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--muted);
     font-size:13px;background:var(--card)}
   .mfall.on{display:flex}
-  @media (max-width:900px){.fields{--fcols:2}}
-  @media (max-width:560px){.fields{--fcols:1}}
   @media (max-width:560px){header{position:static}}
   .tipi{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:5px;
     border:1px solid var(--muted);border-radius:50%;color:var(--muted);font:italic 700 10px/1 Georgia,serif;
@@ -404,7 +365,6 @@
   .btbl td.bd .v.ind2{margin-left:11px}
   .btbl td.bd.hit .v.ind{border-left-color:var(--hit-line)}
   .btbl td.note .v{white-space:pre-wrap;min-width:18em}
-  .btbl td.bandc{white-space:nowrap}
   .dtab td{white-space:pre;word-break:normal}
   .dtab td .cnt,.dtab td.cnote{white-space:pre-line}
   .dtab td.cnote{min-width:16em}
@@ -412,7 +372,6 @@
   #tip{position:fixed;z-index:999;display:none;max-width:360px;padding:9px 11px;border-radius:7px;
     background:#1f2933;color:#f1f5f9;font-size:12.5px;line-height:1.6;white-space:pre-line;
     box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none;text-align:left}
-
   /* ===== 雙欄：左＝病人資訊，右＝抗生素資訊 ===== */
   header{position:static;padding:10px 20px}
   .titlerow{margin-top:0}
@@ -432,7 +391,6 @@
     .lside .pt .ptbody{display:none}.lside .pt.open .ptbody{display:block}
     .lside .pthead{cursor:pointer}.lside .pthead .caret,.lside .ptsum{display:inline}
   }
-
   /* ===== 個人化建議：判讀分階段 ===== */
   .stages{margin:0 0 4px}
   .stage{position:relative;margin-left:11px;padding:0 0 12px 20px;border-left:2px solid var(--line)}
@@ -444,7 +402,6 @@
   .stage table.ctab td.kk{width:84px}.stage table.ctab td.jj{width:56px}
   .stage table.ctab .srccol{display:none}
   .stage table.ctab .srcinline{display:none!important}
-
   /* ===== 版面加寬、卡片內：左＝建議劑量＋判讀流程，右＝參考原文 ===== */
   .wrap,main{max-width:none}
   main{padding-left:24px;padding-right:56px}   /* 右側留給工具抽屜把手 */
@@ -459,17 +416,9 @@
   .drug.pt .ptop .concl{margin:10px 16px 12px}
   /* 整列時劑量各項左右並排（標籤在上、數值在下） */
   .drug.pt .ptop .dl{grid-template-rows:auto auto;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:max-content;column-gap:56px;row-gap:2px}
-  .drug.pt .ptop .dlv{margin-bottom:0}
   @media (max-width:700px){.drug.pt .ptop .dl{grid-auto-flow:row;grid-template-rows:none;grid-auto-columns:auto}}
   .drug.pt .pflow{padding:4px 16px 8px}
   .drug.pt.open .pside{padding-top:4px}
-
-  /* ===== 每日藥費估算：沿用 dtab（建議劑量表）樣式，只多上方間距 ===== */
-  .dtab tr.costt td{padding:16px 0 6px;font-size:13px;font-weight:800;white-space:nowrap;border-bottom:0}
-  .dtab tr.costhd th{padding-top:0}
-  .dtab tr.costr td{font-size:14px;font-weight:700;padding-top:5px;padding-bottom:5px;white-space:nowrap}
-  .dtab tbody tr.costr:last-child td{border-bottom:0}
-  .dtab tr.costr .cna{font-size:13px;font-weight:600;opacity:.7}
   .dtab td.cc{font-size:14px;font-weight:700;white-space:nowrap}
   .dtab td.cc .cld{font-size:12.5px;font-weight:600;opacity:.75;margin-top:2px}
   .dtab td.cc .cna{font-size:12.5px;font-weight:600;opacity:.7}
@@ -482,14 +431,6 @@
   #costmodal .cbox{background:var(--card);border-radius:14px;width:min(520px,100%);max-height:85vh;overflow:auto;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
   #costmodal .chd{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:15px;font-weight:800}
   #costmodal .chd button{margin-left:auto;padding:4px 10px;font-size:13px}
-  #costmodal table.ctab2{border-collapse:collapse;width:100%;min-width:0;background:transparent;margin:0}
-  #costmodal .ctab2 th{position:static;background:transparent;color:inherit}
-  #costmodal .ctab2 tr,#costmodal .ctab2 tr:nth-child(even){background:transparent}
-  #costmodal .ctab2 th{font-size:12px;font-weight:700;opacity:.75;text-align:left;padding:0 10px 5px 0;border-bottom:1px solid var(--line);white-space:nowrap}
-  #costmodal .ctab2 td{font-size:14px;font-weight:700;padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
-  #costmodal .ctab2 tr:last-child td{border-bottom:0}
-  #costmodal .ctab2 .n{text-align:right;white-space:nowrap;padding-right:0}
-  #costmodal .ctab2 th.n{padding-right:0}
   #costmodal .cit{padding:10px 0;border-bottom:1px solid var(--line)}
   #costmodal .cit:last-of-type{border-bottom:0}
   #costmodal .cih{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:14px;font-weight:700;margin-bottom:4px}
@@ -503,7 +444,6 @@
     .dtab .cc{display:none}
     .costbtn{display:inline-block}
   }
-
   /* ===== 個人化建議：手機版不撐寬（長句換行，內容不被卡片裁掉） ===== */
   @media (max-width:700px){
     .drug.pt .pbody{grid-template-columns:minmax(0,1fr)}
@@ -529,7 +469,6 @@
     .drug.pt .det .dft th,.drug.pt .det .dft td{white-space:normal;padding-right:10px}
     .drug.pt .concl .cmods{padding-left:12px}
   }
-
   /* ===== 複數查詢：釘選 ===== */
   /* 釘選鈕固定在藥名左上方 */
   .pinbtn{display:table;font-size:11px;font-weight:700;padding:0 8px;border-radius:99px;border:1px dashed var(--accent);
@@ -670,7 +609,13 @@
 </div>
 
 <script>
-/* 內嵌：Vancomycin 計算器 v13（原檔原封不動） */
+/* =========================================================
+   抗生素劑量查詢系統（主程式）
+   架構、試算表格式、擴充方式請見 DEVELOPER.md。
+   區段順序：讀取試算表 → 病人資訊 → 特性定義 → 條件解析 → 逐藥彙整
+            → 工具／額外按鈕 → 畫面（總表、族群表、個人化建議、手機卡片）
+            → 體重劑量與兒科上限 → 藥費 → 釘選
+   ========================================================= */
 const BUILTIN_TITLE = { vanco: "Vancomycin 計算器", amg: "Aminoglycoside 計算器", sulb: "CRAB high dose sulbactam 劑量建議表" };
 const SHEET_ID = "15JAyvXkQbDUWUPUpz2ZCQUw373DtBDLCbQqFdrPemCw";
 const GID = "1596306221"; // 成人
@@ -1271,11 +1216,6 @@ function splitSegs(text){
 const RE_NOCHANGE = /[不無毋勿](?:須|需|必|用)(?:要)?(?:再|另)?(?:做)?調整|[不無]需[要]?調整|維持(?:原|常規|一般|標準)?劑量|同(?:一般|常規|正常|標準)|依常規|按一般劑量|no\s+(?:dose\s+)?adjust|no\s+change|not\s+(?:required|necessary|needed)|unchanged|as\s+(?:per\s+)?normal|standard\s+dos/i;
 const RE_DOSE = /\d+(?:\.\d+)?\s*(?:mg|g|gm|mcg|µg|ug|iu|units?|u)\b|q\s*\d+\s*h|q\d+h|\b(?:bid|tid|qid|qd|qod|q\.?d\.?)\b|每\s*\d+\s*(?:小時|天|日)|mg\s*\/\s*kg/i;
 const RE_MAXCLAUSE = /(?:最大劑量|最高劑量|劑量上限|上限|max(?:imum)?(?:\s*(?:daily\s*)?dose)?)\s*[：:]?[^\n；;]*/gi;
-function classify(text){
-  if (RE_NOCHANGE.test(text)) return "none";
-  if (RE_DOSE.test(text)) return "dose";
-  return "info";
-}
 // 去掉條件前綴，只留劑量本文
 function doseOf(seg){
   // 第一行只有條件（如「CrCl 20 - 40」單獨一行）→ 去掉該行，其餘整段都是劑量
@@ -1843,12 +1783,6 @@ function openBuiltin(key, title){
   const f = document.getElementById("xframe");
   f.onload = () => { if (_openKey === key) syncBuiltin(); };
 }
-/* 計算器的個人模板代存在主程式（內嵌頁面無法使用自己的 localStorage） */
-addEventListener("message", e => {
-  const f = document.getElementById("xframe");
-  if (!e.data || e.data.type !== "vanco-tpl-store" || !f || e.source !== f.contentWindow) return;
-  try{ localStorage.setItem("vanco_tpl_v1", String(e.data.data || "")); }catch(err){}
-});
 function syncBuiltin(){
   const m = document.getElementById("xmodal"), f = document.getElementById("xframe");
   if (!_openKey || !m.classList.contains("on") || !f.contentWindow) return;
@@ -1886,13 +1820,6 @@ function filtered(terms){
     const hay = norm(r[0]) + "|" + norm(r[1]);
     return keys.every(k => hay.includes(k));
   });
-}
-function segPairCell(renalRaw, freqRaw){
-  return `<div class="segp">` + alignFreq(renalRaw, freqRaw).map(x => {
-    const m = matchSeg(x.seg), cls = m.match ? " hit" : (m.parsed ? " dim" : "");
-    return `<div class="seg${cls}">${esc(x.seg)}</div>` +
-           `<div class="seg fq${cls}">${esc(x.disp)}</div>`;
-  }).join("") + `</div>`;
 }
 function segCell(text){
   const segs = splitSegs(text);
@@ -2056,18 +1983,6 @@ function ptLine(){
 
 function srcCell(x){ return x ? `<span class="src">${esc(x)}</span>` : `<span class="src dash">—</span>`; }
 
-// 主劑量表：項目 / 建議內容 / 來源
-function doseTable(rows, cls){
-  if (!rows || !rows.length) return "";
-  if (cls === "main" && !rows.some(x => x.k === "負荷劑量"))
-    rows = [{k:"負荷劑量", v:"—", src:"", none:true}].concat(rows);
-  return `<table class="ctab ${cls || ""}"><thead><tr>
-      <th style="width:88px">項目</th><th>建議內容</th><th class="srccol" style="width:120px">建議欄位來源</th></tr></thead><tbody>` +
-    rows.map(x => `<tr${x.none ? ' class="dimrow"' : ""}><td class="kk">${esc(x.k)}</td>
-      <td class="vv">${esc(x.v)}<div class="srcinline">來源：${esc(x.src || "—")}</div></td>
-      <td class="srccol">${srcCell(x.src)}</td></tr>`).join("") + `</tbody></table>`;
-}
-
 // 精簡版最終劑量：只列有值的項目，不顯示來源欄
 // 延長輸注（EI）：資料表中「藥名 (Extended infusion)」那一列，依成分＋途徑掛到同藥的一般列，在劑量後以 EI 小提示呈現
 const isEIRow = r => /extended\s*infusion|延長輸注/i.test(r[0] || "");
@@ -2098,7 +2013,7 @@ function eiHint(r, s, p){
   const b = es.base ? rowsOK(es.base.rows) : [];
   return b.length ? {off:false, rows:b, adj:""} : NA;
 }
-function doseLines(rows, dw, ei, keepBand, peds, cost){
+function doseLines(rows, dw, ei, peds, cost){
   rows = (rows || []).filter(x => !x.none && x.v && x.v !== "—");
   if (!rows.length) return `<div class="cdose">—</div>`;
   // 表格：欄＝項目（劑量／目前體重換算／頻率…）。各欄行數一致（如 一般感染／嚴重感染 對 Q12H／Q8H）才逐行分列加格線；
@@ -2112,24 +2027,23 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
   const multi = cols.filter(c => c.ls.length > 1).map(c => c.ls.length);
   const n = multi.length && multi.every(m => m === multi[0]) ? multi[0] : 1;
   if (n === 1) cols.forEach(c => { if (!c.keep || c.ls.length > 1) c.ls = [c.ls.join("\n")]; });
-  // 劑量行帶有「適應症｜條件」時拆開（A 版面）
-  let indOf = null, condOf = null, doseCol = null;
+  // 劑量行帶有「適應症｜條件｜劑量」時拆開：適應症寫在劑量前（「適應症：劑量」），條件為劑量上方小字
+  let condOf = null, doseCol = null;
   const sc = cols.find(c => c.ls.some(l => l.includes(SEP)));
   if (sc){
     // 每格可能含多行（行數對不上而合併成一格時），逐行拆再合回
     const parts = sc.ls.map(cellv => { const ps = String(cellv).split("\n").map(l => l.includes(SEP) ? l.split(SEP) : ["", "", l])
-        .map(p => keepBand || !p[0] ? p : ["", p[1], p[0] + "：" + p[2]]);
+        .map(p => !p[0] ? p : ["", p[1], p[0] + "：" + p[2]]);
       return [0, 1, 2].map(i => ps.map(p => p[i]).filter((v, q, a) => i === 2 || v).join("\n")); });
     sc.ls = parts.map(p => p[2]);
-    // 適應症＝同款色帶（換適應症時插一列）；條件＝劑量上方小字（同條件連續多行只寫一次）
-    indOf = parts.map(p => p[0]);
-    condOf = parts.map((p, j) => (j > 0 && parts[j - 1][1] === p[1] && parts[j - 1][0] === p[0]) ? "" : p[1]);
+    // 同條件連續多行只寫一次
+    condOf = parts.map((p, j) => (j > 0 && parts[j - 1][1] === p[1]) ? "" : p[1]);
     doseCol = sc;
     // 其他欄（頻率等）若也帶了條件：與劑量那行相同就只留值，不同才把條件寫在值前面
     cols.forEach(c => { if (c === sc) return;
       c.ls = c.ls.map((cellv, j) => String(cellv).split("\n").map(l => { if (!l.includes(SEP)) return l;
-        const q = l.split(SEP); if (!keepBand) q[0] = ""; const same = (q[1] || "") === (parts[j] ? parts[j][1] : "") && (q[0] || "") === (parts[j] ? parts[j][0] : "");
-        return same || !(q[0] || q[1]) ? q[2] : [q[0], q[1]].filter(Boolean).join("・") + "：" + q[2]; }).join("\n")); });
+        const q = l.split(SEP), same = (q[1] || "") === (parts[j] ? parts[j][1] : "");
+        return same || !q[1] ? q[2] : q[1] + "：" + q[2]; }).join("\n")); });
   }
   // 保險：任何殘留的分隔字元都轉成可讀文字
   cols.forEach(c => { c.ls = c.ls.map(v => String(v).includes(SEP) ? unsep(v) : v); });
@@ -2168,25 +2082,17 @@ function doseLines(rows, dw, ei, keepBand, peds, cost){
     cols.push({k:"每日健保藥費", th:"每日健保藥費" + tipH, ls:ls1, costc:true}, {k:"每日自費藥費", ls:ls2, costc:true});
   }
   const cl = c => { const k = [c.calc ? "wc" : "", /頻率|負荷|速效/.test(c.k) && c.ls.every(v => String(v).split("\n").every(l => l.trim().length <= 18)) ? "nwr" : "", c === cols[dIdx] ? "cdz" : "", c.k === "備註" ? "cnote" : ""].filter(Boolean).join(" "); return k ? ` class="${k}"` : ""; };
-  // 色帶：適應症改變時插一整列；整欄只有一格的值（共通頻率、備註）在每個適應症區段內跨列
-  const isBand = j => !!(indOf && indOf[j] && (j === 0 || indOf[j] !== indOf[j - 1]));
-  const starts = [0]; for (let j = 1; j < n; j++) if (isBand(j)) starts.push(j);
-  const grpOf = j => { let g = 0; while (g + 1 < starts.length && starts[g + 1] <= j) g++; return g; };
-  const gSize = g => (g + 1 < starts.length ? starts[g + 1] : n) - starts[g];
+  // 整欄只有一格的值（共通頻率、備註）跨所有列
   const span = c => c.ls.length === 1 && n > 1;
   const td = (c, j) => {
     if (c.costc) return `<td class="cc">${c.ls[j] || ""}</td>`;
-    if (span(c)){ const g = grpOf(j); if (j !== starts[g]) return ""; const k = gSize(g);
-      return `<td${k > 1 ? ` rowspan="${k}"` : ""}${cl(c)}>${esc(c.ls[0])}</td>`; }
+    if (span(c)) return j ? "" : `<td rowspan="${n}"${cl(c)}>${esc(c.ls[0])}</td>`;
     const sub = doseCol === c && condOf && condOf[j] ? `<div class="csub">${esc(condOf[j])}</div>` : "";
     const nt = noteRow && c === cols[dIdx] && noteRow[j] ? `<div class="cnt">${esc(noteRow[j])}</div>` : "";
     return `<td${cl(c)}>${sub}${esc(c.ls[j] || "")}${nt}</td>`;
   };
   let body = "";
-  for (let j = 0; j < n; j++){
-    if (isBand(j)) body += `<tr class="cband"><td colspan="${cols.length}">${esc(indOf[j])}</td></tr>`;
-    body += `<tr>${cols.map(c => td(c, j)).join("")}</tr>`;
-  }
+  for (let j = 0; j < n; j++) body += `<tr>${cols.map(c => td(c, j)).join("")}</tr>`;
   // 延長輸注（資料表的 (Extended infusion) 列）：同表最後一列，欄位對齊、樣式與上方一致
   if (ei){
     const lab = `<span class="eil">延長輸注${ei.adj ? "（依" + esc(ei.adj) + "）" : ""}：</span>`;
@@ -2330,19 +2236,6 @@ function pedsCap(doseLine, freq, note, dw){
   const per = hi / fr.min;                                              // 每日給藥、上限為每劑
   return per > mx ? `⚠ 每劑 ${fm(per)} 超過上限 ${mxTxt}` : `未超過上限 ${mxTxt}`;
 }
-function obwCalcHtml(v, dw){
-  const xs = obwCalc(v, dw);
-  if (!xs.length) return "";
-  return `<span class="wcalc">目前體重換算：${esc(dw.tag)} ${esc(r1(dw.w))} kg\n${esc(xs.join("\n"))}</span>`;
-}
-const PT_OPEN = new Set();
-function ptToggle(btn){
-  const d = btn.closest(".drug"), k = d.dataset.k, on = d.classList.toggle("open");
-  on ? PT_OPEN.add(k) : PT_OPEN.delete(k);
-  btn.textContent = on ? "收合依據 ◂" : "查看依據 ▸";
-  if (on && getComputedStyle(d.querySelector(".pbody")).gridTemplateColumns.split(" ").length < 2)
-    d.querySelector(".pside").scrollIntoView({behavior:"smooth", block:"nearest"});
-}
 /* =========================================================
    藥費估算（藥價分頁）
    欄位：英文品名｜醫囑名稱｜規格/含量｜劑量累計｜累積時間限制｜給藥單位｜健保價｜自費價
@@ -2442,9 +2335,6 @@ function parseDose(l, dw){
   if (m[4]){ if (!dw || dw.na) return {kgNA:true}; lo *= dw.w; hi *= dw.w; }
   return {lo, hi, fam:f.fam, perDay:!!m[5]};
 }
-const fmtAmt = (x, fam) => fam === "u"
-  ? (x >= 1e6 ? (Math.round(x / 1e5) / 10) + " MU" : Math.round(x).toLocaleString("en-US") + " U")
-  : (x >= 1000 ? (Math.round(x / 100) / 10) + " g" : (Math.round(x * 10) / 10) + " mg");
 const money = v => "$" + Math.round(v).toLocaleString("en-US");
 const rng = (a, b, f) => Math.abs(a - b) < 1e-9 ? f(a) : f(a) + "～" + f(b);
 // 單一價目列 × 劑量 × 頻率 → 每日耗用量（lo/hi）
@@ -2521,7 +2411,7 @@ function conclusion(r, s){
   const main = kidNoPeds
     ? `<div class="cdose">表中無兒科劑量資料，不提供建議劑量</div>`
     : s.base
-    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), false, !!(s.baseTrait && s.baseTrait.key === "peds"),
+    ? doseLines(s.base.rows, doseWeight(r, p), eiHint(r, s, p), !!(s.baseTrait && s.baseTrait.key === "peds"),
         costData(r, s.base.rows, doseWeight(r, p)))
     : `<div class="cdose">無法判定基礎劑量</div>`;
   // ECMO、肥胖等需另外比對的族群：在劑量建議框內精簡列出「族群　建議…」；
@@ -2741,7 +2631,7 @@ function personal(rows, terms){
 }
 function personalCards(list, terms){
   return list.map(r => {
-    const s = synth(r), c = conclusion(r, s), k = r[0] + "|" + (r[2] || ""), on = PT_OPEN.has(k);
+    const s = synth(r), c = conclusion(r, s), k = r[0] + "|" + (r[2] || "");
     return `<div class="drug pt open" data-k="${esc(k)}"><div class="dhead prow">
       <div>${pinBtn(r)}<div class="dn" style="font-size:16px">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}</div>
       <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</div>
@@ -2783,9 +2673,6 @@ function table(rows, g, terms){
     }).join("") + "</tr>").join("");
   return `<div class="tblwrap"><table><thead><tr><th>藥品 / 成分</th>${th}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
-/* 基本資料卡：一般劑量與腎功能調整整合成一張表
-   欄＝速效劑量／維持劑量／頻率（同試算表），列＝一般、各段腎功能條件；
-   腎功能頻率欄依換行逐行對齊，不必重複寫頻率。頻率欄自帶條件時不整合，照舊分欄顯示。 */
 /* 從劑量文字的每一行尾端拆出頻率（Q12H、QD、Q6H - Q8H、BID…），逐行對齊 */
 const FQ1 = "(?:q\\s*\\d+(?:\\s*[-–~]\\s*\\d+)?\\s*h(?:rs?)?|qd|qod|qid|tid|bid|qw|q\\s*\\d+\\s*(?:d|days?)|once\\s+daily|daily|每\\s*\\d+\\s*(?:小時|天|日))";
 const RE_FQTAIL = new RegExp("\\s*(" + FQ1 + "(?:\\s*[-–~]\\s*" + FQ1 + ")?)\\s*$", "i");
@@ -2798,11 +2685,6 @@ function splitFreq(text){
   });
   while (f.length && !f[f.length - 1]) f.pop();
   return {d:d.join("\n"), f:f.join("\n")};
-}
-function splitCond(seg){
-  const d = doseOf(seg);
-  if (d === seg || !seg.endsWith(d)) return {c:"", d:seg};
-  return {c:seg.slice(0, seg.length - d.length).replace(/[：:\s]+$/, "").trim(), d};
 }
 /* 基本資料（成人）總表：比照特殊族群表格，一列一藥。
    維持劑量每一段（含寫在欄內的 CrCl 條件、尚未整合的腎功能調整條文）拆成子列，
@@ -2820,38 +2702,12 @@ function basicLayout(){
   for (let c = 3; c < BASIC_COLS; c++) if (HEAD[c] && !gen.includes(c) && c !== rc && c !== fc) rest.push(c);
   return {rc, fc, gen, fq, main, rest};
 }
-function basicSubrows(r, L){
-  const {rc, fc, gen, fq, main} = L, out = [];
-  const others = gen.filter(k => k !== main).map(k => {
-    const own = freqOwnCond(cell(r[k]));
-    return {k, own, al: own ? null : alignFreq(r[main], r[k], true)};
-  });
-  const ctx = cell(r[main]) ? segCtx(r[main]) : [];
-  if (cell(r[main])) alignFreq(r[main], "").forEach((x, i) => {
-    const vals = {[main]:x.seg};
-    others.forEach(o => { vals[o.k] = o.own ? (i ? "" : cell(r[o.k])) : o.al[i].disp; });
-    out.push({seg:x.seg, vals, m:ctx[i] ? (ctx[i].head ? {match:false, parsed:false} : ctx[i].m) : null});
-  });
-  else { const vals = {}; gen.forEach(k => vals[k] = cell(r[k])); out.push({seg:"", vals}); }
-  // 尚未整合的「腎功能調整」欄：接在後面，條文放維持劑量欄，頻率取搭配欄或從行尾拆出
-  if (rc >= 0 && cell(r[rc])){
-    const fcOwn = fc >= 0 && freqOwnCond(cell(r[fc]));
-    alignFreq(r[rc], fc >= 0 && !fcOwn ? r[fc] : "").forEach((x, i) => {
-      let d = x.seg, f = x.disp;
-      if (fcOwn) f = i ? "" : cell(r[fc]);
-      else if (!(f || "").trim()){ const sp = splitFreq(x.seg); d = sp.d; f = sp.f; }
-      out.push({seg:x.seg, vals:{[main]:d, ...(fq != null ? {[fq]:f} : {})}});
-    });
-  }
-  return out;
-}
 function cards(rows, terms){
   const L = basicLayout();
   if (L.main == null) return "";
   const on = ptReady();
   return subTable(rows, terms, L, on && activeTraits().some(t => t.key === "renal"));
 }
-// 只有短值（Q8H、2 mg/kg）才不換行；長句照常換行，避免整欄被撐寬
 // 以感染症為第一層、年齡為第二層呈現的藥品（依成分比對）
 const IND_FIRST = /ceftaroline|zinforo/i;
 // 劑量格：「情境：劑量」→ 情境淡色、劑量加粗，讓同一條件下的細分情境一眼可分
@@ -2859,8 +2715,9 @@ const fmtDose = v => String(v).split("\n").map(l => {
   const m = l.match(/^([^：:]{1,48}?)\s*[：:]\s*(\S[\s\S]*)$/);
   return m && !RE_DOSE.test(m[1]) ? `<span class="lab">${esc(m[1])}：</span><span class="dv">${esc(m[2])}</span>` : `<span class="dv">${esc(l)}</span>`;
 }).join("\n");
+// 只有短值（Q8H、2 mg/kg）才不換行；長句照常換行，避免整欄被撐寬
 const shortNW = v => String(v || "").split("\n").every(l => l.trim().length <= 18);
-function subTable(rows, terms, L, renalOn, keepBand){
+function subTable(rows, terms, L, renalOn){
   // C 版面：〔適應症〕｜〔條件〕｜速效／劑量／頻率／備註…｜其他（肝功能、資料來源）
   const per = rows.map(r => {
     const others = L.gen.filter(c => c !== L.main);
@@ -2885,21 +2742,15 @@ function subTable(rows, terms, L, renalOn, keepBand){
         it.vals[L.main] = d.replace(re, ""); } });
     // 指定藥品：感染症（適應症）為第一層標題，底下再依年齡／體重分層
     if (IND_FIRST.test(r[1] || "") || IND_FIRST.test(r[0] || "")) items.forEach(it => { it.ind1 = it.ind; it.ind = ""; });
-    if (!keepBand) items.forEach(it => { if (it.ind){ it.vals[L.main] = it.ind + "：" + (it.vals[L.main] || ""); it.ind = ""; } });
+    items.forEach(it => { if (it.ind){ it.vals[L.main] = it.ind + "：" + (it.vals[L.main] || ""); it.ind = ""; } });
     return {r, items, common:others.filter(c => !alignCols.includes(c))};
   });
-  // A 版面：適應症＝同款色帶列；條件＝劑量上方小字
+  // 版面：條件（CrCl 等）為劑量上方小標題；適應症寫在劑量前；跨列欄位（藥名、共通頻率、肝功能、來源）用 rowspan
   const th = [...L.gen, ...L.rest].map(c => `<th>${esc(HEAD[c])}</th>`).join("");
-  const nGen = L.gen.length;
   const body = per.map(({r, items, common}) => {
     const its = items.length ? items : [{ind:"", cond:"", vals:{}, m:null, first:true, last:true}];
     const n = its.length;
-    const isBand = j => !!(its[j].ind && (j === 0 || its[j].ind !== its[j - 1].ind));
-    const starts = [0]; for (let j = 1; j < n; j++) if (isBand(j)) starts.push(j);
-    const nb = its.filter((x, j) => isBand(j)).length, total = n + nb;
-    const rs = total > 1 ? ` rowspan="${total}"` : "";
-    const grpOf = j => { let g = 0; while (g + 1 < starts.length && starts[g + 1] <= j) g++; return g; };
-    const gSize = g => (g + 1 < starts.length ? starts[g + 1] : n) - starts[g];
+    const rs = n > 1 ? ` rowspan="${n}"` : "";
     let out = "", firstRow = true;
     const lead = () => { if (!firstRow) return ""; firstRow = false;
       return drugCell(r, terms).replace('<td class="drugcell"', `<td class="drugcell"${rs}`); };
@@ -2908,27 +2759,25 @@ function subTable(rows, terms, L, renalOn, keepBand){
       return `<td${rs}${RE_NOTECOL.test(HEAD[c] || "") ? ' class="note"' : isSrcCol(c) ? "" : ' class="nwc"'}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
     }).join("");
     its.forEach((x, i) => {
-      if (isBand(i)){ const f = firstRow; out += `<tr class="bband">${lead()}<td class="bandc" colspan="${nGen}">${esc(x.ind)}</td>${tail(f)}</tr>`; }
       const f = firstRow;
       const m = x.m || {match:false, parsed:false};
       const cls = renalOn ? (m.match ? "hit" : (m.parsed ? "dim" : "")) : "";
       const inn = x.last ? "" : " in";
       const indHead = !!x.ind1 && (i === 0 || its[i - 1].ind1 !== x.ind1);
-      const showCond = x.cond && (indHead || i === 0 || its[i - 1].cond !== x.cond || its[i - 1].ind !== x.ind);
+      const showCond = x.cond && (indHead || i === 0 || its[i - 1].cond !== x.cond);
       let h = lead();
       h += L.gen.map(c => {
         if (common.includes(c)){
-          const g = grpOf(i); if (i !== starts[g]) return "";
-          const k = gSize(g), v = cell(r[c]), bt = i === 0 ? extraBtns(r, HEAD[c] || "") : "";
-          return `<td class="bd${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${k > 1 ? ` rowspan="${k}"` : ""}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
+          if (i) return "";
+          const v = cell(r[c]), bt = extraBtns(r, HEAD[c] || "");
+          return `<td class="bd${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}"${rs}>${v ? `<div class="v">${esc(v)}</div>` : (bt ? "" : '<span class="na">—</span>')}${bt}</td>`;
         }
         const v = (x.vals[c] || "").replace(/​/g, ""), bt = i === 0 && c === L.main ? extraBtns(r, HEAD[c] || "") : "";
-        const tick = "";   // 查檢表比中只以背景色標示，不打勾
         const sp = `<div class="bsubc" aria-hidden="true">&nbsp;</div>`;
         const sub = (indHead ? (c === L.main ? `<div class="bsubc l1">${esc(x.ind1)}</div>` : sp) : "") +
           (showCond ? (c === L.main ? `<div class="bsubc${x.ind1 ? " l2" : ""}">${esc(x.cond)}</div>` : sp) : "");
         const isM = c === L.main, vin = isM && (x.cond || x.ind1) ? " ind" + (x.ind1 && x.cond ? " ind2" : "") : "";
-        return `<td class="bd${cls ? " " + cls : ""}${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v${vin}">${tick}${isM ? fmtDose(v) : esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
+        return `<td class="bd${cls ? " " + cls : ""}${RE_NOTECOL.test(HEAD[c] || "") ? " note" : ""}${(RE_FREQ.test(HEAD[c] || "") || RE_LOAD.test(HEAD[c] || "")) && shortNW(v) ? " nw" : ""}${inn}">${sub}${v ? `<div class="v${vin}">${isM ? fmtDose(v) : esc(v)}</div>` : (!items.length && i === 0 && !bt ? '<span class="na">—</span>' : "")}${bt}</td>`;
       }).join("");
       h += tail(f);
       out += `<tr${i < n - 1 && x.last ? ' class="bsub"' : ""}>${h}</tr>`;

@@ -39,7 +39,6 @@ td .sub{display:block;font-weight:400;color:var(--muted);font-size:12.5px;white-
 .flag{padding:8px 10px;border-radius:6px;font-size:13px;margin-top:10px}
 .flag.warn{background:var(--warnbg);color:var(--warn)}
 .flag.bad{background:var(--badbg);color:var(--bad)}
-.flag.ok{background:var(--okbg);color:var(--ok)}
 .note{font-size:12.5px;color:var(--muted);line-height:1.65}
 .note b{color:var(--ink)}
 details summary{cursor:pointer;color:var(--accent2);font-weight:600;font-size:13.5px}
@@ -218,6 +217,5 @@ function applyPT(pt){
   run();
 }
 addEventListener('message',e=>{ if(e.data&&e.data.type==='abx-pt') applyPT(e.data.pt); });
-applyPT(window.__ABX_PT);
 </script>
 </body></html>

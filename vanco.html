@@ -85,7 +85,6 @@ button.rpt{background:var(--ok)}
 .wrap.wide{max-width:1500px}
 .lay{display:grid;grid-template-columns:minmax(340px,430px) minmax(0,1fr);gap:14px;align-items:start}
 .lcol{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
-.qlink{margin-left:6px;font-size:12px;color:var(--accent2)}
 .lcol .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:900px){.lay{grid-template-columns:minmax(0,1fr)}.lcol{position:static;max-height:none;overflow:visible}}
 /* 結果表格改成小卡格狀排列 */
@@ -128,7 +127,6 @@ button.rpt{background:var(--ok)}
 .rcol .two .btnrow{align-items:center}
 details.adv{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
 details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent2)}
-.advtag{margin-left:6px;color:var(--warn);font-weight:600}
 .ampfield{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:left;
   background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;color:var(--text);cursor:pointer}
 .ampfield:hover{border-color:var(--accent2)}
@@ -158,8 +156,6 @@ details.adv>summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--ac
 .dtr .el input{padding:7px 6px;text-align:right;background:transparent;border-color:transparent;font-weight:600;color:var(--text)}
 .lcol h3{margin:12px 0 0}
 .sexrow{display:flex;align-items:center;gap:12px;grid-column:1/-1}.sexrow>span{font-size:12.5px;color:var(--muted)}
-.lsub{font-size:11px;color:var(--muted);font-weight:400}
-
 /* ===== 外觀主題（2026-12）：青綠主色、白卡片、標題色條、空白圖表睡貓 ===== */
 body{padding:20px 22px}
 .top{display:flex;align-items:center;gap:16px;margin:0 0 16px}
@@ -692,7 +688,6 @@ function applyAmp(){
 }
 const num=id=>parseFloat($(id).value);
 const r=(x,d=2)=>(isFinite(x)?x.toFixed(d):"—");
-const MROUND=(x,m)=>Math.round(x/m)*m;
 const EXP=Math.exp, LN=Math.log;
 const GP={init:'i',sst:'s',pt:'q'};
 function goal(ctx){
@@ -854,42 +849,6 @@ function aucMin(dose,tau,Ke,Vd){
   return (C(a)-C(b))*24/LN(C(a)/C(b));
 }
 
-/* ---- Initial：目標 AUC 400-600 或 trough 範圍（原程式邏輯） ---- */
-const goalRange=()=>goal('init').range;
-const isAUC=()=>goal('init').type==='auc';
-const troughLim=()=>{const g=goal('init'); return [g.lo,g.hi];};
-const troughCoef=Vd=>({'15-20':[37,30],'14-19':[36,29],'13-18':[35,28],
-  '12-17':[34,27],'11-16':[33,26],'10-15':[32,25]}[goalRange()])[Vd<=75?0:1];
-function intervalByTrough(Ke,Vd){
-  const base=(Vd<=75?LN(35/15):LN(30/15))/Ke, lad=[8,12,18,24,36,48,72];
-  if(base<=8)return 8; if(base>=72)return 72;
-  for(let i=0;i<lad.length-1;i++) if(base>=lad[i]&&base<=lad[i+1])
-    return Math.abs(base-lad[i])<Math.abs(base-lad[i+1])?lad[i]:lad[i+1];
-  return 72;
-}
-function doseByTrough(tau,Ke,Vd){
-  const T24=MROUND(troughCoef(Vd)*Vd*(1-EXP(-Ke*tau)),250);
-  const {Cmin}=ss(T24,tau,Ke,Vd); const [lo,hi]=troughLim();
-  return Math.min((Cmin>=lo&&Cmin<=hi)?T24:(Cmin<lo?T24+250:T24-250),2000);
-}
-function pickInterval(Z,Vd){
-  if(Z<204) return 72; if(Z<410) return 48; if(Z<1312.5) return 24;
-  if(Z<1562.5) return Vd<30?8:(Vd<55?12:24);
-  if(Z<1812.5) return Vd>=60?24:12;
-  if(Z<2675) return 12; if(Z<3125) return Vd<55?8:12; if(Z<3550) return Vd>=65?12:8;
-  return 8;
-}
-function pickDose(targetDaily,tau,CLv){
-  const raw=MROUND(targetDaily/(24/tau),250);
-  const pred=(raw*(24/tau))/CLv;
-  const d=(pred>=400&&pred<=600)?raw:(pred<400?raw+250:raw-250);
-  return Math.max(Math.min(d,2000),500);
-}
-function planInit(Ke,Vd,CLv){
-  if(isAUC()){const T=550*CLv, tau=pickInterval(T,Vd); return {tau,dose:pickDose(T,tau,CLv)};}
-  const tau=intervalByTrough(Ke,Vd); return {tau,dose:doseByTrough(tau,Ke,Vd)};
-}
-
 /* ---- 建議劑量：先符合 AUC 400–600，再以 trough 落在目標範圍、最接近中點者優先 ---- */
 function suggest(pk,ctx,cap){
   const g=goal(ctx), all=[];
@@ -910,43 +869,6 @@ function suggest(pk,ctx,cap){
   return {dose:pool[0].dose,tau:pool[0].tau};
 }
 
-/* ---- TDM 頁：自動找出 trough 10–20 的改藥方案 ---- */
-function troughCandidates(pk,ctx){
-  const {Ke,Vd,CL}=pk, out=[]; const {lo:TLO,hi:THI,mid:TMID}=tgt(ctx);
-  for(const tau of [6,8,12,24,36,48]){
-    let d=1000;
-    for(let i=0;i<4;i++){ const c=ss(d,tau,Ke,Vd).Cmin; d=d*TMID/c; }
-    let dose=Math.min(Math.max(MROUND(d,250),500),3000);
-    let n=ss(dose,tau,Ke,Vd);
-    if(n.Cmin>THI&&dose>500){dose-=250;n=ss(dose,tau,Ke,Vd);}
-    else if(n.Cmin<TLO&&dose<3000){dose+=250;n=ss(dose,tau,Ke,Vd);}
-    const daily=dose*24/tau;
-    out.push({dose,tau,...n,daily,auc:auc24(dose,tau,Ke,Vd,CL),
-      ok:n.Cmin>=TLO&&n.Cmin<=THI&&daily<=4000&&n.ti<tau});
-  }
-  const pref=LN((Vd<=75?35:30)/15)/Ke;
-  const ok8=out.filter(x=>x.ok&&x.tau!==6), okList=ok8.length?ok8:out.filter(x=>x.ok);   /* Q6H 最後才選 */
-  const rec=(okList.length?okList:out).slice().sort((a,b)=>
-    okList.length? Math.abs(a.tau-pref)-Math.abs(b.tau-pref) : Math.abs(a.Cmin-TMID)-Math.abs(b.Cmin-TMID))[0];
-  return {list:out,rec};
-}
-function renderCandidates(ctx,el,cand){
-  $(el).innerHTML='<tr><th>方案</th><th>每日總量</th><th>Peak_ss</th><th>Trough_ss</th><th>AUC₂₄</th><th>評估</th><th></th></tr>'+
-    cand.list.map(x=>{
-      const isRec=x===cand.rec;
-      const tag=x.ok?'<span class="tag t-ok">符合</span>'
-        : x.daily>4000?'<span class="tag t-bad">日劑量 >4 g</span>'
-        : '<span class="tag t-bad">未達目標</span>';
-      return `<tr class="${isRec&&x.ok?'best':(x.ok?'':'bad')}"><td class="v">${x.dose} mg Q${x.tau}H</td>`+
-        `<td class="v">${r(x.daily,0)} mg</td><td class="v">${r(x.Cmax,1)}</td><td class="v">${r(x.Cmin,1)}</td>`+
-        `<td class="v">${r(x.auc,0)}</td><td>${tag}</td>`+
-        `<td><button class="ghost sm" onclick="useCand('${ctx}',${x.dose},${x.tau})">採用</button></td></tr>`;
-    }).join('');
-}
-function useCand(ctx,dose,tau){
-  const [di,ti]=IN[ctx]; $(di).value=dose; $(ti).value=tau; S[ctx].td=S[ctx].tt=true;
-  addCompare(ctx); run();
-}
 
 /* ===== 狀態 ===== */
 const IN={init:['doseAlt','tau','recNote'],sst:['s_ndose','s_ntau','s_rec'],pt:['q_ndose','q_ntau','q_rec']};
@@ -1603,20 +1525,18 @@ function buildReport(ctx){
   return fillTpl(curTpl().text,V);
 }
 
-/* ---------- 模板儲存：本機（含主程式代存）＋ Google 雲端 ---------- */
+/* ---------- 模板儲存：本機 localStorage ＋ Google 雲端 ---------- */
 const TPL_KEY='vanco_tpl_v1';
 let TPL={list:[],sel:0,email:'',ts:0};
 function tplLoad(){
   let raw=null;
   try{ raw=localStorage.getItem(TPL_KEY); }catch(e){}
-  if(!raw && window.__ABX_TPL) raw=window.__ABX_TPL;     // 內嵌於抗生素查詢系統時由主程式代存
   try{ if(raw) TPL=Object.assign(TPL,JSON.parse(raw)); }catch(e){}
   if(!Array.isArray(TPL.list)) TPL.list=[];
 }
 function tplStoreLocal(){
   const raw=JSON.stringify(TPL);
   try{ localStorage.setItem(TPL_KEY,raw); }catch(e){}
-  try{ if(window.parent!==window) window.parent.postMessage({type:'vanco-tpl-store',data:raw},'*'); }catch(e){}
 }
 /* 模板選擇依頁面分開記憶：成人三頁共用；特殊族群四種各自記憶 */
 const SELK=()=>isSpec(RPT_CTX)?RPT_CTX:'adult';
@@ -1952,7 +1872,6 @@ function applyPT(pt){
   if(['age','scr','ht','wt'].every(k=>parseFloat(pt[k])>0)) calc(); else run();
 }
 addEventListener('message',e=>{ if(e.data&&e.data.type==='abx-pt') applyPT(e.data.pt); });
-applyPT(window.__ABX_PT);
 </script>
 </body>
 </html>

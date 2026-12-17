@@ -45,8 +45,6 @@ tr.sec td{background:var(--bg);color:var(--accent2);font-weight:600;font-size:12
 .scroll{overflow-x:auto}
 .unit{display:flex;align-items:center;padding:0 8px;border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--muted);white-space:nowrap}
 .cmp td,.cmp th{white-space:nowrap}
-.cmp tr.best{background:var(--okbg)}
-.cmp tr.best td:first-child::after{content:"建議";margin-left:6px;font-size:10.5px;background:var(--ok);color:#fff;padding:1px 6px;border-radius:8px}
 .cmp tr.bad{opacity:.5}
 .tag{font-size:11px;padding:1px 6px;border-radius:8px}
 .t-ok{background:var(--okbg);color:var(--ok)}.t-warn{background:var(--warnbg);color:var(--warn)}.t-bad{background:var(--badbg);color:var(--bad)}
@@ -54,33 +52,8 @@ tr.sec td{background:var(--bg);color:var(--accent2);font-weight:600;font-size:12
 canvas{max-width:100%;width:100%}
 .i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;margin-left:5px;border:1px solid var(--muted);border-radius:50%;color:var(--muted);font:italic 700 10px/1 Georgia,serif;cursor:help;vertical-align:middle;user-select:none}
 .i:hover,.i.on{background:var(--accent2);border-color:var(--accent2);color:#fff}
-#tip{position:fixed;z-index:999;display:none;max-width:320px;padding:9px 11px;border-radius:7px;background:#1f2933;color:#f1f5f9;font-size:12.5px;line-height:1.6;white-space:pre-line;box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none}
 .dt{display:flex;gap:6px}.dt input[type=date]{flex:1.4}.dt input[type=text]{flex:1}
 .nav.sub button{padding:6px 14px;font-size:13px}
-button.rpt{background:var(--ok)}
-#rptBox{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:rgba(15,20,25,.55);padding:16px}
-#rptBox.on{display:flex}
-#rptBox .dlg{background:var(--card);border:1px solid var(--line);border-radius:12px;width:min(820px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 50px rgba(0,0,0,.3)}
-#rptBox .hd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
-#rptBox .hd b{flex:1;color:var(--accent);font-size:15px}
-#rptBox .view{display:flex;flex-direction:column;min-height:0;flex:1}
-#rptBox .opts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px 0}
-#rptBox .opts label{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted);font-size:12.5px}
-#rptBox .opts select,#rptBox .opts input{width:auto;padding:4px 8px;font-size:13px}
-#rptBox .cloud{margin-left:auto;font-size:12.5px;color:var(--muted)}
-#rptBox .cloud a{color:var(--accent2)}
-#rptText,#te_text{flex:1;min-height:340px;margin:10px 16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);
-  font:14px/1.7 ui-monospace,Menlo,Consolas,"Noto Sans TC",monospace;resize:vertical;white-space:pre-wrap}
-#rptBox .ft{display:flex;gap:8px;align-items:center;padding:0 16px 14px;flex-wrap:wrap}
-#rptBox .ft .msg{flex:1;font-size:12.5px;color:var(--ok)}
-.tehelp{padding:8px 16px 0;font-size:12.5px;color:var(--muted)}
-.tehelp code{background:var(--bg);padding:1px 4px;border-radius:4px}
-.toks{display:flex;flex-direction:column;gap:6px;padding:0 16px 12px;max-height:190px;overflow:auto}
-.tokg{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.tokg b{font-size:12px;color:var(--muted);font-weight:600;width:100%}
-.tok{background:var(--bg);color:var(--accent);border:1px solid var(--line);padding:3px 9px;font:13px -apple-system,"Noto Sans TC",sans-serif;border-radius:5px}
-.tok small{font-family:-apple-system,"Noto Sans TC",sans-serif;color:var(--muted);margin-left:5px;font-size:11px}
-.tok:hover{border-color:var(--accent2)}
 </style>
 </head>
 <body>
@@ -519,6 +492,5 @@ function applyPT(pt){
   run();
 }
 addEventListener('message',e=>{ if(e.data&&e.data.type==='abx-pt') applyPT(e.data.pt); });
-applyPT(window.__ABX_PT);
 </script>
 </body></html>
