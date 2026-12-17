@@ -161,7 +161,8 @@ function rowHTML(L){
 function optHTML(title, lines){
   return `<div class="opt"><h3>${title}</h3>
     <table><thead><tr><th>藥品</th><th>劑量</th><th>每次</th></tr></thead>
-    <tbody>${lines.map(rowHTML).join("")}</tbody></table></div>`;
+    <tbody>${lines.map(rowHTML).join("")}</tbody></table>
+    <div class="note" style="margin-top:6px">每日 Na⁺：<b>${fmt(lines.reduce((t, L) => t + L.naDay, 0))} mmol</b></div></div>`;
 }
 
 function run(){
