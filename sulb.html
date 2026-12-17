@@ -164,13 +164,11 @@ function rowHTML(L){
     <td class="v">${fmt(L.vialDay)} vial<span class="sub">Na⁺ ${fmt(L.naDay)} mmol</span></td></tr>`;
 }
 function optHTML(title, lines, target){
-  const tot = lines.reduce((a, L) => a + L.sulbDay, 0), na = lines.reduce((a, L) => a + L.naDay, 0);
-  const ok = Math.abs(tot - target) < 0.01;
+  const na = lines.reduce((a, L) => a + L.naDay, 0);
   return `<div class="opt"><h3>${title}</h3>
     <table><thead><tr><th>藥品</th><th>每次劑量</th><th>每次用量</th><th>Sulbactam／日</th><th>每日用量</th></tr></thead>
     <tbody>${lines.map(rowHTML).join("")}</tbody></table>
-    <div class="note" style="margin-top:6px">Sulbactam 合計 <b>${fmt(tot)} g/day</b>${ok ? "（符合目標）" : ""}・Na⁺ 合計約 <b>${fmt(na)} mmol/day</b>（${fmt(na * 23 / 1000)} g Na）</div>
-    ${ok ? "" : `<div class="note">＊受 vial 規格與給藥間隔限制，合併方案取最接近的可行給法，sulbactam 約 ${fmt(tot)} g/day（目標 ${fmt(target)} g/day）。</div>`}</div>`;
+    <div class="note" style="margin-top:6px">Na⁺ 合計約 <b>${fmt(na)} mmol/day</b>（${fmt(na * 23 / 1000)} g Na）</div></div>`;
 }
 
 function run(){
@@ -197,7 +195,7 @@ function run(){
   if (R.combo.as) combo.push(line(AS, R.combo.as, "Amp/Sulb"));
   out.innerHTML = `<h2>建議劑量</h2>
     <div class="sum"><span><span class="pill">${susc}</span><span class="pill">${bl}</span></span>
-      <span><span class="k">每日 sulbactam 目標　</span><span class="big">${fmt(R.daily)} g/day</span></span></div>
+      <span><span class="k">Daily sulbactam dose　</span><span class="big">${fmt(R.daily)} g/day</span></span></div>
     ${optHTML("方案一：Amp/Sulb 單用", [a], R.daily)}
     ${optHTML("方案二：CPZ/Sulb ＋ Amp/Sulb", combo, R.daily)}
     ${Math.round(c.v) === 15 || Math.round(c.v) === 30 ? `<div class="flag warn">CrCl ${Math.round(c.v)} 位於圖表區間交界，已歸入 ${bl}，請依臨床判斷。</div>` : ""}`;
