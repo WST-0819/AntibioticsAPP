@@ -154,21 +154,14 @@ function line(p, [g, fq], label, extra){
   return {label, p, g, fq, n, vials, sulbDose:sulb, sulbDay:sulb * n, vialDay:vials * n, naDay:vials * n * p.na, extra:extra || ""};
 }
 function rowHTML(L){
-  const inf = L.p === AS
-    ? (L.extra.includes("4 hr") ? "延長輸注 4 hr" : `≧ ${Math.ceil(L.g / 1.5 * 15)} min`)
-    : (L.g >= 4 ? "≧ 30–60 min" : "15–30 min");
-  return `<tr><td>${L.label}<span class="sub">${L.p.name}</span></td>
+  return `<tr><td>${L.label}<span class="sub">${L.p.name} ${L.p.vial} g/vial</span></td>
     <td class="v">${fmt(L.g)} g ${L.fq}${L.extra ? `<span class="sub">${L.extra}</span>` : ""}</td>
-    <td class="v">${fmt(L.vials)} vial<span class="sub">稀釋 ${fmt(L.vials * L.p.vol)} mL・${inf}</span></td>
-    <td class="v">${fmt(L.sulbDay)} g<span class="sub">每次 ${fmt(L.sulbDose)} g × ${L.n}</span></td>
-    <td class="v">${fmt(L.vialDay)} vial<span class="sub">Na⁺ ${fmt(L.naDay)} mmol</span></td></tr>`;
+    <td class="v">${fmt(L.vials)} vial</td></tr>`;
 }
-function optHTML(title, lines, target){
-  const na = lines.reduce((a, L) => a + L.naDay, 0);
+function optHTML(title, lines){
   return `<div class="opt"><h3>${title}</h3>
-    <table><thead><tr><th>藥品</th><th>每次劑量</th><th>每次用量</th><th>Sulbactam／日</th><th>每日用量</th></tr></thead>
-    <tbody>${lines.map(rowHTML).join("")}</tbody></table>
-    <div class="note" style="margin-top:6px">Na⁺ 合計約 <b>${fmt(na)} mmol/day</b>（${fmt(na * 23 / 1000)} g Na）</div></div>`;
+    <table><thead><tr><th>藥品</th><th>劑量</th><th>每次</th></tr></thead>
+    <tbody>${lines.map(rowHTML).join("")}</tbody></table></div>`;
 }
 
 function run(){
@@ -196,8 +189,8 @@ function run(){
   out.innerHTML = `<h2>建議劑量</h2>
     <div class="sum"><span><span class="pill">${susc}</span><span class="pill">${bl}</span></span>
       <span><span class="k">Daily sulbactam dose　</span><span class="big">${fmt(R.daily)} g/day</span></span></div>
-    ${optHTML("方案一：Amp/Sulb 單用", [a], R.daily)}
-    ${optHTML("方案二：CPZ/Sulb ＋ Amp/Sulb", combo, R.daily)}
+    ${optHTML("方案一：Amp/Sulb 單用", [a])}
+    ${optHTML("方案二：CPZ/Sulb ＋ Amp/Sulb", combo)}
     ${Math.round(c.v) === 15 || Math.round(c.v) === 30 ? `<div class="flag warn">CrCl ${Math.round(c.v)} 位於圖表區間交界，已歸入 ${bl}，請依臨床判斷。</div>` : ""}`;
 }
 run();
