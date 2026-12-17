@@ -157,7 +157,7 @@ function line(p, [g, fq], label, extra){
 function rowHTML(L){
   return `<tr><td>${L.label}<span class="sub">${L.p.name} ${L.p.vial} g/vial</span></td>
     <td class="v">${fmt(L.g)} g（${fmt(L.vials)} vial）${L.fq}</td>
-    <td class="v">${fmt(L.naDay)} mmol</td></tr>`;
+    <td class="v">${Math.round(L.naDay * 10) / 10} mmol</td></tr>`;
 }
 /* 稀釋與給藥方式（文字敘述） */
 function prepText(L){
