@@ -93,6 +93,10 @@
   tbody tr:nth-child(even){background:var(--zebra)}
   td .v{white-space:pre-wrap}
   td.drugcell{min-width:170px}
+  .btbl td.drugcell{position:relative;padding-bottom:30px}
+  .dprice{font-size:11px;color:var(--muted);white-space:nowrap}
+  .btbl td.drugcell .dprice{position:absolute;left:12px;bottom:8px}
+  .mcard .mhd .dprice{margin-top:4px}
   .dn{font-weight:700}
   .di{color:var(--accent);font-size:12px;font-weight:600}
   .rt{display:inline-block;background:var(--accent-soft);color:var(--accent);font-size:10px;
@@ -3894,7 +3898,15 @@ function personalCards(list, terms) {
 
 function drugCell(r, terms) {
   return `<td class="drugcell">${pinBtn(r)}<div class="dn">${hl(r[0], terms)}${r[2] ? `<span class="rt">${esc(r[2])}</span>` : ""}</div>
-          <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}</td>`;
+          <div class="di">${hl(r[1], terms)}</div>${extraBtns(r, "*")}${priceTag(r)}</td>`;
+}
+// 藥名格左下的單價小字（健保／自費，依藥價分頁；查無品項則不顯示）
+function priceTag(r) {
+  const p = priceRows(r)[0];
+  if (!p) return "";
+  const m = v => (v == null ? "—" : "$" + (Math.round(v * 100) / 100).toLocaleString("en-US"));
+  const u = p.unit ? "／" + p.unit.toLowerCase() : "";
+  return `<div class="dprice">健保 ${m(p.nhi)}・自費 ${m(p.self)}${esc(u)}</div>`;
 }
 function table(rows, g, terms) {
   // 所有族群表都比照成人基本資料：主劑量欄逐段分列，速效劑量／頻率逐行對齊
