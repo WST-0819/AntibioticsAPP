@@ -78,9 +78,9 @@ details summary{cursor:pointer;color:var(--accent2);font-weight:600;font-size:13
 
 <div class="card">
   <details>
-    <summary>給藥注意事項（Amsulber®、Brosym®）</summary>
+    <summary>給藥注意事項（Sulampi®、Brosym®）</summary>
     <div class="note" style="margin-top:8px">
-      <b>Amsulber® 1.5 g/vial（Ampicillin 1 g + Sulbactam 0.5 g）</b><br>
+      <b>Sulampi® 1.5 g/vial（Ampicillin 1 g + Sulbactam 0.5 g）</b><br>
       ・每 vial 以 50 mL 無菌注射用水或 NS 稀釋；1.5 g infusion ≧ 15 min，3 g ≧ 30 min，依此類推。<br>
       ・每 vial 含 Na⁺ 115 mg（5 mmol），限鈉病人須注意。<br>
       ・不良反應多為注射部位疼痛，過量可能造成 seizure；其餘參考仿單、UpToDate。<br><br>
@@ -96,12 +96,12 @@ details summary{cursor:pointer;color:var(--accent2);font-weight:600;font-size:13
 
 <script>
 const $ = id => document.getElementById(id);
-/* 品項：Amsulber 1.5 g/vial（Amp:Sulb = 2:1）；Brosym 2 g/vial（CPZ:Sulb = 1:1） */
-const AS = {name:"Amsulber®", vial:1.5, sulbFrac:1/3, na:5,    naMg:115, vol:50};
+/* 品項：Sulampi 1.5 g/vial（Amp:Sulb = 2:1）；Brosym 2 g/vial（CPZ:Sulb = 1:1） */
+const AS = {name:"Sulampi®", vial:1.5, sulbFrac:1/3, na:5,    naMg:115, vol:50};
 const CS = {name:"Brosym®",   vial:2,   sulbFrac:1/2, na:5.96, naMg:137, vol:20};
 const PERDAY = {Q4H:6, Q6H:4, Q8H:3, Q12H:2, QD:1};
 
-/* 依圖表：[g/次, 頻率] ；cpz = Brosym 部分、as = Amsulber 部分 */
+/* 依圖表：[g/次, 頻率] ；cpz = Brosym 部分、as = Sulampi 部分 */
 const REG = {
   S:{ ">30":   {daily:4,   as:[3,"Q6H"],   combo:{cpz:[4,"Q12H"], as:null}},
       "15-30": {daily:3,   as:[3,"Q8H"],   combo:{cpz:[2,"Q12H"], as:[1.5,"Q12H"]}},
@@ -180,7 +180,7 @@ function run(){
     const t = RRT[rrt];
     out.innerHTML = `<h2>建議劑量：${rrt === "CVVH" ? "CVVH／CRRT" : rrt}</h2>
       <table><thead><tr><th>藥品</th><th>建議劑量</th></tr></thead><tbody>
-      <tr><td>Amp/Sulb<span class="sub">Amsulber® 1.5 g/vial</span></td><td class="v">${t.as}</td></tr>
+      <tr><td>Amp/Sulb<span class="sub">Sulampi® 1.5 g/vial</span></td><td class="v">${t.as}</td></tr>
       <tr><td>CPZ/Sulb<span class="sub">Brosym® 2 g/vial</span></td><td class="v">${t.cpz}</td></tr></tbody></table>
       <div class="flag warn">▲ 腎臟替代療法族群目前無 CRAB 劑量相關文獻，僅依一般腎功能調整劑量建議；與感受性無關。</div>`;
     return;

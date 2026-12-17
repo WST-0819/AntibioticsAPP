@@ -1485,7 +1485,7 @@ function findingsFor(r, t){
       return;
     }
     // 命中條件的片段，加上「本身沒有任何條件」的片段——後者是無條件適用的敘述
-    // （例如 Zinforo 的 "Bloodstream infection: 15 mg/kg/dose"、Amsulber 的 "Standard dose: ..."），
+    // （例如 Zinforo 的 "Bloodstream infection: 15 mg/kg/dose"、Sulampi 的 "Standard dose: ..."），
     // 不能因為同一格別處有條件就把它們丟掉
     segs.forEach(x => { x.uncond = !x.m.parsed; });
     // 分組標題（GNB、GPC synergy…）不單獨成為劑量，冠在其下比中段落前
@@ -1768,7 +1768,7 @@ const TOOLS = [
   ,{ label:"Aminoglycoside 計算器", icon:"💊", builtin:"amg",
     note:"Gentamicin／Amikacin：傳統給藥、EID（Urban & Craig），自動帶入病人資料" }
   ,{ label:"High-dose Sulbactam（CRAB）", icon:"🦠", builtin:"sulb",
-    note:"依感受性與 CrCl／透析：Amsulber®、Brosym® 劑量與 vial 數，自動帶入病人資料" }
+    note:"依感受性與 CrCl／透析：Sulampi®、Brosym® 劑量與 vial 數，自動帶入病人資料" }
   // ,{ label:"Vancomycin AUC 計算", url:"https://...", note:"說明文字" }
   // ,{ label:"院內抗生素指引", url:"https://...", newtab:true }
 ];
