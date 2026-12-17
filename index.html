@@ -1839,7 +1839,7 @@ let _openKey = null;
 function openBuiltin(key, title){
   // 計算器為同資料夾的獨立檔案（amg.html、vanco.html）；載入後帶入病人資料，之後由 syncBuiltin 即時同步
   _openKey = key;
-  openExtra(key + ".html", title || BUILTIN_TITLE[key]);
+  openExtra(key + ".html?v=" + Date.now(), title || BUILTIN_TITLE[key]);   // 加時間戳，避免瀏覽器沿用舊版計算器
   const f = document.getElementById("xframe");
   f.onload = () => { if (_openKey === key) syncBuiltin(); };
 }
