@@ -3158,7 +3158,7 @@ function obwCalc(v, dw) {
   }
   return out;
 }
-/* 兒科上限核對：mg/kg 換算後與「Maximum dose／上限／最大劑量」比對
+/* 兒科上限核對：mg/kg 換算後與「Maximum dose／上限／最大劑量」比對；未超過不顯示，超過才提示
    上限與劑量的單位基準不同（每劑 vs 每日）時，以頻率換算；頻率有範圍時取最保守（最多次）者 */
 const UNIT_MG = { g: 1000, gm: 1000, mg: 1, mcg: 0.001, µg: 0.001, ug: 0.001 };
 const UNIT_U = { mu: 1e6, "million units": 1e6, units: 1, unit: 1, u: 1, iu: 1 };
@@ -3218,17 +3218,17 @@ function pedsCap(doseLine, freq, note, dw) {
             : (n >= 100 ? Math.round(n) : Math.round(n * 10) / 10).toLocaleString("en-US") + " mg";
   const fr = freqPerDay(freq);
   if (doseDay === maxDay)
-    return hi > mx ? `⚠ 超過上限 ${mxTxt}，以 ${fm(mx)}${maxDay ? "/day" : ""} 為限` : `未超過上限 ${mxTxt}`;
+    return hi > mx ? `⚠ 超過上限 ${mxTxt}，以 ${fm(mx)}${maxDay ? "/day" : ""} 為限` : "";
   if (!fr) return `上限 ${mxTxt}（頻率不明，請自行核對）`;
   if (maxDay) {
     // 每劑給藥、上限為每日
     const day = hi * fr.max;
     return day > mx
       ? `⚠ 每日 ${fm(day)} 超過上限 ${mxTxt}，每劑最多 ${fm(mx / fr.max)}`
-      : `未超過上限 ${mxTxt}（每日 ${fm(day)}）`;
+      : "";
   }
   const per = hi / fr.min; // 每日給藥、上限為每劑
-  return per > mx ? `⚠ 每劑 ${fm(per)} 超過上限 ${mxTxt}` : `未超過上限 ${mxTxt}`;
+  return per > mx ? `⚠ 每劑 ${fm(per)} 超過上限 ${mxTxt}` : "";
 }
 /* =========================================================
    藥費估算（藥價分頁）
