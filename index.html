@@ -671,7 +671,7 @@
 
 <script>
 /* 內嵌：Vancomycin 計算器 v13（原檔原封不動） */
-const BUILTIN_TITLE = { vanco: "Vancomycin 計算器", amg: "Aminoglycoside 計算器" };
+const BUILTIN_TITLE = { vanco: "Vancomycin 計算器", amg: "Aminoglycoside 計算器", sulb: "High-dose Sulbactam 計算器（CRAB）" };
 const SHEET_ID = "15JAyvXkQbDUWUPUpz2ZCQUw373DtBDLCbQqFdrPemCw";
 const GID = "1596306221"; // 成人
 const PRICE_GID = "286283392"; // 藥價
@@ -1767,6 +1767,8 @@ const TOOLS = [
     note:"Initial dosing／TDM（AUC₂₄、trough），自動帶入病人資料" }
   ,{ label:"Aminoglycoside 計算器", icon:"💊", builtin:"amg",
     note:"Gentamicin／Amikacin：傳統給藥、EID（Urban & Craig），自動帶入病人資料" }
+  ,{ label:"High-dose Sulbactam（CRAB）", icon:"🦠", builtin:"sulb",
+    note:"依感受性與 CrCl／透析：Amsulber®、Brosym® 劑量與 vial 數，自動帶入病人資料" }
   // ,{ label:"Vancomycin AUC 計算", url:"https://...", note:"說明文字" }
   // ,{ label:"院內抗生素指引", url:"https://...", newtab:true }
 ];
@@ -1804,6 +1806,7 @@ const EXTRAS = [
   ,{ drug:"vancomycin", field:"*", label:"劑量計算", builtin:"vanco" }
   ,{ drug:"gentamicin", field:"*", label:"劑量計算", builtin:"amg" }
   ,{ drug:"amikacin",   field:"*", label:"劑量計算", builtin:"amg" }
+  ,{ drug:"sulbactam",  field:"*", label:"CRAB 劑量", builtin:"sulb" }
   // ,{ drug:"vancomycin", field:"維持劑量", label:"劑量計算", url:"https://..." }
 ];
 function extrasFor(r, header){
@@ -1849,7 +1852,7 @@ addEventListener("message", e => {
 function syncBuiltin(){
   const m = document.getElementById("xmodal"), f = document.getElementById("xframe");
   if (!_openKey || !m.classList.contains("on") || !f.contentWindow) return;
-  f.contentWindow.postMessage({type:"abx-pt", pt:{age:PT.age, sex:PT.sex, ht:PT.ht, wt:PT.wt, scr:PT.scr}}, "*");
+  f.contentWindow.postMessage({type:"abx-pt", pt:{age:PT.age, sex:PT.sex, ht:PT.ht, wt:PT.wt, scr:PT.scr, wsel:PT.wsel, crclman:PT.crclman, dial:PT.dial}}, "*");
 }
 function closeExtra(){
   _openKey = null;
