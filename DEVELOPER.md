@@ -69,6 +69,11 @@
 - 開啟網址加時間戳（`?v=`），避免瀏覽器快取舊版。
 - 計算器與主程式同網域，`localStorage` 共用（例：Vancomycin 個人模板 `vanco_tpl_v1`）。
 
+## 程式寫法
+
+- 四個 `.html` 的 JavaScript 統一以 Prettier 排版：`prettier --parser babel --print-width 120 --trailing-comma none --arrow-parens avoid`（雙引號、分號、2 格縮排）。CSS 維持一條規則一行。
+- 註解一律中文；區段以 `/* ===== 標題 ===== */` 分隔，公式與醫學依據寫在函式上方。
+
 ## 修改與部署
 
 1. 直接編輯 `.html`；沒有建置步驟。
