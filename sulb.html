@@ -43,7 +43,26 @@ td .sub{display:block;font-weight:400;color:var(--muted);font-size:12.5px;white-
 .note b{color:var(--ink)}
 details summary{cursor:pointer;color:var(--accent2);font-weight:600;font-size:13.5px}
 .ref{font-size:11.5px;color:var(--muted);margin-top:8px}
-@media (max-width:560px){body{padding:10px}.card{padding:12px}th,td{padding:6px 5px}}
+/* 手機：病人資料三欄緊湊排列、縮小留白，減少上下捲動 */
+@media (max-width:560px){
+  body{padding:8px;font-size:14px}
+  h1{font-size:16px;margin-bottom:8px}
+  .card{padding:10px;margin-bottom:8px}
+  .card h2{font-size:13.5px;margin-bottom:6px}
+  .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px}
+  .grid .w2{grid-column:span 2}
+  label{font-size:11.5px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  input,select{padding:5px 6px;font-size:16px}
+  .seg button{min-width:0;padding:5px 4px;font-size:14px}
+  .seg button small{font-size:10.5px}
+  .sum{margin-bottom:6px}
+  .sum .big{font-size:18px}
+  .opt{padding:8px;margin-bottom:8px}
+  .opt h3{font-size:13.5px;margin-bottom:4px}
+  th,td{padding:5px 4px;font-size:13.5px}
+  td.v{white-space:normal}
+  .prep{padding:6px 8px;font-size:12px;line-height:1.55}
+}
 </style>
 </head>
 <body>
@@ -58,15 +77,12 @@ details summary{cursor:pointer;color:var(--accent2);font-weight:600;font-size:13
     <div><label>身高（cm）</label><input id="ht" type="number"></div>
     <div><label>體重（kg）</label><input id="wt" type="number"></div>
     <div><label>SCr（mg/dL）</label><input id="scr" type="number" step="0.01"></div>
-    <div><label>CrCl 採用體重</label><select id="wsel"><option value="tbw">TBW</option><option value="ibw">IBW</option><option value="adj">AdjBW</option></select></div>
-    <div><label>直接指定 CrCl（mL/min）</label><input id="crclman" type="number" placeholder="空白＝依公式計算"></div>
-    <div><label>腎臟替代治療</label><select id="rrt"><option value="none">無</option><option value="HD">HD 血液透析</option><option value="PD">PD 腹膜透析</option><option value="CVVH">CVVH／CRRT</option></select></div>
+    <div><label>CrCl 體重</label><select id="wsel"><option value="tbw">TBW</option><option value="ibw">IBW</option><option value="adj">AdjBW</option></select></div>
+    <div><label>指定 CrCl</label><input id="crclman" type="number" placeholder="空白＝公式"></div>
+    <div class="w2"><label>腎臟替代治療</label><select id="rrt"><option value="none">無</option><option value="HD">HD 血液透析</option><option value="PD">PD 腹膜透析</option><option value="CVVH">CVVH／CRRT</option></select></div>
   </div>
   <div class="note" id="crclInfo" style="margin-top:8px"></div>
-</div>
-
-<div class="card">
-  <h2>Amp/Sulb 感受性</h2>
+  <h2 style="margin-top:14px">Amp/Sulb 感受性</h2>
   <div class="seg" id="susc">
     <button data-v="S" class="on">S<small>MIC ≦ 8/4</small></button>
     <button data-v="I">I<small>MIC = 16/8</small></button>
